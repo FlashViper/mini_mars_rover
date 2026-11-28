@@ -12,15 +12,10 @@
 #define DEBUG_CENTER_LINE_SENSOR_SEEING_WHITE _RB14
 #define DEBUG_RIGHT_LINE_SENSOR_SEEING_WHITE _RB13
 
-#define DEBUG_WALL_ON_LEFT _RB2
-#define DEBUG_WALL_AHEAD _RB13
-#define DEBUG_WALL_ON_RIGHT _RA4
-
 
 unsigned int debug_led_enabled = FALSE;
 
 void initialize_debug(){
-    // _ANSB14 = DIGITAL;
     _TRISB7 = OUTPUT;
 
     _ANSA2 = DIGITAL;
@@ -84,7 +79,6 @@ void debug_proximity_sensors(){
     
     while(!DEBUG_BUTTON_PRESSED){
         const float test_distance = 20.0f;
-        // if(_RB13 || _RB2 || _RB4){
         if(get_wall_distance_center() < test_distance || get_wall_distance_left() < test_distance || get_wall_distance_right() < test_distance){
             enable_debug_led();
         } else {

@@ -7,11 +7,8 @@
 #include "rover_timing.h"
 #include "rover_math.h"
 
-#define MOTOR_LEFT_DIRECTION _LATA1
-#define MOTOR_LEFT_DISABLED _LATA0
-
-#define MOTOR_RIGHT_DIRECTION _LATB9
-#define MOTOR_RIGHT_DISABLED _LATB8
+#define MOTOR_LEFT_DIRECTION _LATB4
+#define MOTOR_RIGHT_DIRECTION _LATA4
 
 #define MOTOR_LEFT 0b01
 #define MOTOR_RIGHT 0b10
@@ -57,24 +54,17 @@ void initialize_rover_motors(){
     // set motor pins as a digital output
     
     // motor one (left):
-    // B0 (pin 4): pwm signal (OC2)
-    // A0 (pin 2): motor disable
-    // A1 (pin 3): motor direction
+    // B0 (pin 4): pwm signal (OC2), analog capabilities
+    // B4 (pin 9): motor direction
     _ANSB0 = DIGITAL;
-    _ANSA0 = DIGITAL;
-    _ANSA1 = DIGITAL;
-
-    _TRISA0 = OUTPUT;
-    _TRISA1 = OUTPUT;
-    _TRISA2 = OUTPUT;
-    _TRISB2 = OUTPUT;
+    _ANSB4 = DIGITAL;
+    
+    _TRISB4 = OUTPUT;
     
     // motor two (right):
-    // A6 (pin 14: pwm signal (OC1)
-    // B9 (pin 13): motor direction
-    // B8 (pin 12): motor disable
-    _TRISB9 = OUTPUT;
-    _TRISB8 = OUTPUT;
+    // A6 (pin 14): pwm signal (OC1), no analog capabilities
+    // A4 (pin 10): motor direction
+    _TRISA4 = OUTPUT;
     
     // set the default duty cycle to 0.5
     SET_MOTOR_LEFT_PWM_DUTY_CYCLE(0.5f);

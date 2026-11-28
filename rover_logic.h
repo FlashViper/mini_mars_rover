@@ -6,6 +6,7 @@
 #include "line_following.h"
 #include "constants.h"
 #include "laser.h"
+#include "servo.h"
 #include "debug.h"
 
 
@@ -43,9 +44,10 @@ static function last_signifigant_state = state_follow_line;
 
 void initialize_rover_logic(){
     // flag_collected_sample = FALSE;
-    flag_collected_sample = TRUE;
+    flag_collected_sample = FALSE;
     flag_deposited_sample = FALSE;
     flag_canyon_navigated = FALSE;
+    set_servo_angle(0);
     // state = state_initial;
     state = state_follow_line;
     disable_laser();
@@ -67,35 +69,43 @@ void rover_logic_run(){
 void state_initial(){
     // follow line until you come to a crossroads
     // then turn left :)
-    enable_debug_led();
+    disable_debug_led();
     disable_laser();
-    static int flag_found_line = FALSE;
-    static long countdown = 2;
-
-    last_signifigant_state = state_initial;
-    
-    if(!flag_found_line){
-        rover_set_fwd_speed(16.0f);
-        if(is_on_line()) 
-            flag_found_line = TRUE;
-
-        return;
-    } else if (countdown > 0) {
-        // follow_line_with_pid(&line_follower_slow_accurate); // change to reckless later ?
-        follow_line_with_pid(&line_follower_fast_start);
-        if(!is_on_line()){
-            countdown -= 1;
-        }
-
-        return;
+    while(!is_on_line()){
+        rover_set_fwd_speed(30);
     }
+    enable_debug_led();
+    float line_average = 1.0f;
+    const float weight = 0.8f;
+    while(line_average > 0.25f){
+        follow_line_with_pid(&line_follower_fast_start);
+        line_average = weight * line_average + (1 - weight) * is_on_line();
+    }
+    // static int flag_found_line = FALSE;
+    // static int flag_found_line = 
+    // static long countdown = 2;
+
+    // last_signifigant_state = state_initial;
+    
+    // if(!flag_found_line){
+    //     rover_set_fwd_speed(16.0f);
+    //     if(is_on_line()) 
+    //         flag_found_line = TRUE;
+    //     return;
+    // } else if (countdown > 0) {
+    //     // follow_line_with_pid(&line_follower_slow_accurate); // change to reckless later ?
+    //     follow_line_with_pid(&line_follower_fast_start);
+    //     if(!is_on_line()){
+    //         countdown -= 1;
+    //     }
+
+    //     return;
+    // }
 
     disable_debug_led();
     // rover_turn_degrees(100, 0.24f, 0.0f, COUNTERCLOCKWISE);
-    while(!sensor_line_center){
-        rover_set_constant_speed(-14.0f, 14.0);
-    }
-    wait_for_input();
+    rover_set_constant_speed(-14.0f, 14.0);
+    while(!sensor_line_center){}
     state = state_follow_line;
     // }
 }
@@ -164,7 +174,7 @@ void state_follow_line(){
     float wall_distance_left = get_wall_distance_left();
     float wall_distance_right = get_wall_distance_right();
     float wall_distance_center = get_wall_distance_center();
-    const float wall_detection_distance = 7.5f;
+    const float wall_detection_distance = 12.0f;
 
     if(wall_distance_center < 5.0f){
         rover_move_distance(5.0f, 0.3f, MOTOR_BWD);
@@ -172,16 +182,16 @@ void state_follow_line(){
     }
 
     // Condition (1)
-    if(!flag_canyon_navigated && !is_on_line() && wall_distance_left < wall_detection_distance && wall_distance_right < wall_detection_distance && wall_distance_center < 22.0f){        
+    if(!flag_canyon_navigated && !is_on_line() && wall_distance_left < wall_detection_distance && wall_distance_right < wall_detection_distance){        
         switch_to_canyon_mode();
         return;
     }
     
     // Condition (2)
-    // if(sensor_distance_right && !sensor_distance_left){
-    //     state = state_sample_collect;
-    //     return;
-    // }
+    if(wall_distance_right < 13 && SENSOR_IR_SAMPLE_VOLTAGE > 1.9f){
+        state = state_sample_collect;
+        return;
+    }
 
     // Condition (3)
     if((flag_collected_sample && !flag_deposited_sample) && (wall_distance_left < 10 && wall_distance_right < 10 && wall_distance_center > 12) && (is_on_line())){
@@ -207,6 +217,18 @@ void state_follow_line(){
 void state_sample_collect(){
     // find the sample container using IR and center yourself
     // then push the button
+    rover_turn_degrees(90, 0.1, 0, COUNTERCLOCKWISE);
+    set_servo_angle(15.0f);
+    rover_move_distance(6, 0.3f, MOTOR_BWD);
+    rover_move_distance(1, 0.2f, MOTOR_FWD);
+    set_servo_angle(0.0f);
+    rover_set_fwd_speed(40);
+    while(!is_on_line()){}
+    while(is_on_line()){}
+    rover_set_constant_speed(20, -20);
+    while(!is_on_line()){}
+    flag_collected_sample = TRUE;
+    state = state_follow_line;
 }
 
 // state for dropping off the ping pong ball
@@ -220,9 +242,27 @@ void state_sample_deposit(){
         
     // }
 
-    rover_turn_degrees(90, 0.25f, -1.0, CLOCKWISE);
+    const int max_samples = 100;
+    float average_voltage = 0;
+    int direction = CLOCKWISE;
+    int pivot = -1;
+
+    for (int i = 0; i < max_samples; i++) {
+        average_voltage += BALL_IS_WHITE;
+    }
+    
+    average_voltage /= max_samples;
+    if(average_voltage > 0.75){
+        direction = COUNTERCLOCKWISE;
+        pivot = 1;
+    }
+
+    rover_turn_degrees(90, 0.25f, pivot, direction);
     // rover_move_distance(5.0, 0.1, MOTOR_BWD);
-    rover_turn_degrees(90, 0.25f, -1.0, COUNTERCLOCKWISE);
+    set_servo_angle(90);
+    rover_turn_degrees(90, 0.25f, pivot, 1 - direction);
+    set_servo_angle(0);
+    flag_deposited_sample = TRUE;
     state = state_follow_line;
 }
 
@@ -270,21 +310,22 @@ void state_canyon_simple(){
 void state_canyon_complex(){
     // disable_debug_led();
     const PID pid_canyon = {
-        28.0f, 40.0f, 4.5f, 0.0, 1.0, 1.75f
+        28.0f, 15.0f, 0.0f, 0.0, 1.0, 3.0f
     };
 
-    float error = follow_wall_with_pid(&pid_canyon, 11.5f, 10);
+    follow_wall_with_pid(&pid_canyon, 35.0f, 10, 7);
     set_debug_led_state(get_wall_distance_center() < 12.0f);
 
-    if(get_wall_distance_center() < 5){
-        rover_move_distance(7.0f, 0.5, MOTOR_BWD);
+    if(get_wall_distance_center() < 5.0f){
+        rover_set_constant_speed(-24, -24);
+        while(get_wall_distance_center() < 12.0f){}
 
         float wall_direction = get_wall_distance_right() - get_wall_distance_left();
         unsigned short turn_direction = wall_direction > 0 ? CLOCKWISE : COUNTERCLOCKWISE;
         
-        if(absolute_value_float(wall_direction) > 3){
+        if(absolute_value_float(wall_direction) > 0.5){
             rover_turn_degrees(45, 0.15, 0, turn_direction);
-            if(get_wall_distance_center() < 8.0f) rover_turn_degrees(45, 0.15, 0, turn_direction);
+            if(get_wall_distance_center() < 20.0f) rover_turn_degrees(45, 0.15, 0, turn_direction);
         }
     }
     if(is_on_line()){
@@ -326,6 +367,7 @@ void state_enter_lander(){
 }
 
 void state_antenna_seek(){
+    set_active_photodiode(LASER_PHOTODIODE);
     // point antenna up at the thing
     // can't be that hard right?
     float max_voltage = 0;
@@ -349,6 +391,7 @@ void state_antenna_seek(){
 
     set_servo_angle(max_voltage_angle);
     enable_laser();
+    set_active_photodiode(SAMPLE_PHOTODIODE);
     state = state_final;
 }
 

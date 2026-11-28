@@ -148,9 +148,9 @@ float follow_line_with_right_sensor_only(const PID *pid_parameters){
     return adjustment;
 }
 
-float follow_wall_with_pid(const PID *pid_parameters, float max_range_side, float max_range_center){
+float follow_wall_with_pid(const PID *pid_parameters, float max_range_side, float max_range_center, float min_range_center){
     static float previous_error = 0.0f;
-    const float min_distance = 4.5f;  // minimum distance to a wall (this would evaluate to 0)
+    const float min_distance = 8.0f;  // minimum distance to a wall (this would evaluate to 0)
     // max_range_side/max_range_center would evaluate to 1
 
     // Clamp the ultrasonic sensor readouts wall between 0 (super close to a wall) and 1 (super far from a wall)
@@ -162,7 +162,7 @@ float follow_wall_with_pid(const PID *pid_parameters, float max_range_side, floa
     // if a wall is close on the left but far on the right, steer right (meaning error ~ 1)
     // so we do error = right - left, which evaluates to 1
     // but when we come up on a wall we really want to turn, so the closer we get to the wall the closer the error gets to two
-    float error = (right - left) * (1 + (1 - center) * pid_parameters->center_weight);
+    float error = (right - left) * (pid_parameters->side_weight + (1 - center) * pid_parameters->center_weight);
     
     // now we're just doing standard pid stuff
     float adjustment = (pid_parameters->k_p) * error + (error - previous_error) * pid_parameters->k_d;

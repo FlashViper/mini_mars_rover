@@ -77,6 +77,8 @@ void initialize_rover_timing() {
     OC3CON2 = 0x001f; // ditto
     // set pwm pulses to timer 5 instead of built in oscilator
     OC3CON1bits.OCTSEL = 0b011;
+    // OC3RS = 1250;
+    // OC3R = 1250;
 
     T1CON = 0x0000; // reset timer 1
     TIMER_1.TON = 0; // disable timer 1 by default
