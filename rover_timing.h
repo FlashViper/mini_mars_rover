@@ -156,4 +156,8 @@ void set_pwm_3_duty_cycle(float duty_cycle) {
 void set_timer_ticks_per_second(unsigned short timer_id, unsigned int ticks_per_second){
     // TO DO
 }
+
+INTERRUPT _OC3Interrupt() {
+    _OC3IE = 0; // CLEAR THE FLAG PLZ WORK
+}
 #endif

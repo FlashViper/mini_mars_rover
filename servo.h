@@ -8,7 +8,7 @@
 #define MAX_ANGLE_PULSE_LENGTH 2.5e-3f // seconds
 #define ANGLE_MIN 0
 #define ANGLE_MAX 180
-#define ANGLE_LIMIT 55
+#define ANGLE_LIMIT 60
 
 void initialize_servo();
 void set_servo_angle(float angle);

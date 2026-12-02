@@ -12,6 +12,7 @@
 
 #define COMPLEX 1
 #define SIMPLE 0
+#define NEW_AND_REFINED 2
 
 // prigress flags (set to true when we complete part of the course)
 unsigned short flag_collected_sample = FALSE;
@@ -24,6 +25,7 @@ void state_sample_collect();
 void state_sample_deposit();
 void state_canyon_simple();
 void state_canyon_complex();
+void state_canyon_new_and_refined();
 void state_canyon_back_up();
 void state_look_for_lander();
 void state_enter_lander();
@@ -33,6 +35,7 @@ void state_find_line();
 void state_panic();
 void state_final();
 void switch_to_canyon_mode();
+float get_antenna_angle();
 
 // the current state :)
 // function is a handy type that was defined in constants.c
@@ -44,12 +47,13 @@ static function last_signifigant_state = state_follow_line;
 
 void initialize_rover_logic(){
     // flag_collected_sample = FALSE;
-    flag_collected_sample = FALSE;
+    flag_collected_sample = TRUE;
     flag_deposited_sample = FALSE;
     flag_canyon_navigated = FALSE;
     set_servo_angle(0);
     // state = state_initial;
     state = state_follow_line;
+    set_active_photodiode(SAMPLE_PHOTODIODE);
     disable_laser();
 }
 
@@ -190,7 +194,7 @@ void state_follow_line(){
     }
     
     // Condition (2)
-    if(wall_distance_right < 13 && SENSOR_IR_SAMPLE_VOLTAGE > 1.9f){
+    if(SENSOR_IR_SAMPLE_VOLTAGE > 1.0f){
         state = state_sample_collect;
         return;
     }
@@ -236,19 +240,22 @@ void state_sample_collect(){
 // state for dropping off the ping pong ball
 // should check what color the ball is and go from there
 void state_sample_deposit(){
+    disable_debug_led();
     // determine which box it needs to go into
     // then navegate to the box and put it in :)
     // if(sensor_ball_color > 0){ // white
-        
+    
     // } else {
         
     // }
-
+    
+    set_servo_angle(0);
+    
     const int max_samples = 100;
     float average_voltage = 0;
     int direction = CLOCKWISE;
     int pivot = -1;
-
+    
     for (int i = 0; i < max_samples; i++) {
         average_voltage += BALL_IS_WHITE;
     }
@@ -261,20 +268,31 @@ void state_sample_deposit(){
 
     rover_turn_degrees(90, 0.25f, pivot, direction);
     // rover_move_distance(5.0, 0.1, MOTOR_BWD);
+    enable_debug_led();
     set_servo_angle(90);
     rover_turn_degrees(90, 0.25f, pivot, 1 - direction);
     set_servo_angle(0);
+    disable_debug_led();
     flag_deposited_sample = TRUE;
     state = state_follow_line;
 }
 
 void switch_to_canyon_mode(){
-    const unsigned short canyon_mode = COMPLEX;
-    if(canyon_mode == COMPLEX){
-        state = state_canyon_complex;
-    } else {
-        rover_move_distance(7.0f, 0.25, MOTOR_FWD);
-        state = state_canyon_simple;
+    const unsigned short canyon_mode = NEW_AND_REFINED;
+    switch(canyon_mode){
+        case COMPLEX: 
+            state = state_canyon_complex;
+            break;
+        
+        case NEW_AND_REFINED:
+            // rover_move_distance(7.0f, 0.15, MOTOR_FWD);
+            state = state_canyon_new_and_refined;
+            break;
+        
+        default:
+            rover_move_distance(7.0f, 0.25, MOTOR_FWD);
+            state = state_canyon_simple;
+            break;
     }
 }
 
@@ -310,13 +328,13 @@ void state_canyon_simple(){
 }
 
 void state_canyon_complex(){
-    // disable_debug_led();
+    disable_debug_led();
     const PID pid_canyon = {
         28.0f, 15.0f, 0.0f, 0.0, 1.0, 3.0f
     };
 
     follow_wall_with_pid(&pid_canyon, 35.0f, 10, 7);
-    set_debug_led_state(get_wall_distance_center() < 12.0f);
+    // set_debug_led_state(get_wall_distance_center() < 12.0f);
 
     if(get_wall_distance_center() < 5.0f){
         rover_set_constant_speed(-24, -24);
@@ -335,10 +353,51 @@ void state_canyon_complex(){
     }
 }
 
+void state_canyon_new_and_refined() {
+    set_active_photodiode(1000); // disable both photodiodes
+    static float line_value_average = 0.0f;
+    const PID pid_canyon_2 = {
+        28.0f, 10.0f, 0.0f, 0.0, 1.0, -0.75
+    };
+    
+    float distance_left = get_wall_distance_left();
+    float distance_right = get_wall_distance_right();
+    float distance_center = get_wall_distance_center();
+    // set_debug_led_state(distance_center < 12.0f);
+
+    if(distance_center < 12.5f){
+        // enable_debug_led();
+        if(distance_center < 5.0f) rover_move_distance(-4.0f, 0.25f, MOTOR_BWD);
+        float idk_what_to_name_this = (distance_left - distance_right) * (distance_left - distance_right);
+        if(distance_left > distance_right && idk_what_to_name_this > 9) rover_turn_degrees(90, 0.25f, 0, COUNTERCLOCKWISE);
+        else rover_turn_degrees(90, 0.25f, 0, CLOCKWISE);
+        rover_move_distance(10, 0.3f, MOTOR_FWD);
+    } else {
+        float sensor_difference = absolute_value_float(distance_left - distance_right);
+        set_debug_led_state(sensor_difference > 15);
+        if(sensor_difference > 12){
+            rover_set_fwd_speed(pid_canyon_2.base_speed);
+        } else {
+            // disable_debug_led();
+            follow_wall_with_pid(&pid_canyon_2, 25.0f, 8.0f, 3.0f);
+            // set_debug_led_state(error > 0);
+        }
+    }
+
+    line_value_average = sensor_line_left + sensor_line_center + sensor_line_right;
+    if(line_value_average > 1.9f){
+        state = state_follow_line;
+    }
+    // if(line_value_average > 0.9f){
+    //     line_value_average = 0;
+    //     state = state_follow_line;
+    // }
+}
+
 void state_canyon_back_up(){
     // rover_set_constant_speed(0, 0);
     rover_move_distance(18.0f, 0.5, MOTOR_BWD);
-    state = state_canyon_complex;
+    switch_to_canyon_mode();
 }
 
 // once all tasks have been completed, the robot knows the lander is coming right up
@@ -370,28 +429,16 @@ void state_enter_lander(){
 
 void state_antenna_seek(){
     set_active_photodiode(LASER_PHOTODIODE);
+    disable_laser();
     // point antenna up at the thing
     // can't be that hard right?
-    float max_voltage = 0;
-    float max_voltage_angle = 0;
-    float current_angle = 0;
-    const float base_angle = 1.0f;
-    const float max_angle = 70.0f;
 
-    for(int i = 0; i < max_angle; i++){
-        set_servo_angle(current_angle);
-        float average_voltage = 0.0f;
-        for(int ticks = 0; ticks < 3000; ticks++){
-            average_voltage += SENSOR_IR_ANTENNA_VOLTAGE;
-        }
-        if(average_voltage > max_voltage){
-            max_voltage = average_voltage;
-            max_voltage_angle = current_angle;
-        }
-        current_angle += 2.0f;
+    float antenna_angle = 0.0f;
+    while(antenna_angle < 5.0f){
+        antenna_angle = get_antenna_angle();
     }
 
-    set_servo_angle(max_voltage_angle);
+    set_servo_angle(antenna_angle);
     enable_laser();
     set_active_photodiode(SAMPLE_PHOTODIODE);
     state = state_final;
@@ -421,5 +468,32 @@ void state_final(){
     // either way, you're done!!!
 }
 
+
+float get_antenna_angle() {
+    const float base_angle = 1.0f;
+    const float max_angle = ANGLE_LIMIT;
+    const int samples_per_angle = 50;
+    
+    float current_angle = base_angle;
+    float max_voltage = 0;
+    float max_voltage_angle = 0;
+
+    for(int i = 0; i < max_angle; i++){
+        set_debug_led_state(SENSOR_IR_ANTENNA_VOLTAGE > 1.4f);
+        set_servo_angle(current_angle);
+        float average_voltage = 0.0f;
+        for(int ticks = 0; ticks < samples_per_angle; ticks++){
+            average_voltage += SENSOR_IR_ANTENNA_VOLTAGE;
+        }
+        average_voltage /= samples_per_angle;
+        if(average_voltage > max_voltage){
+            max_voltage = average_voltage;
+            max_voltage_angle = current_angle;
+        }
+        current_angle += 1.0f;
+    }
+
+    return max_voltage_angle;
+}
 
 #endif

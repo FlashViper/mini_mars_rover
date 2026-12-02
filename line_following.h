@@ -150,7 +150,7 @@ float follow_line_with_right_sensor_only(const PID *pid_parameters){
 
 float follow_wall_with_pid(const PID *pid_parameters, float max_range_side, float max_range_center, float min_range_center){
     static float previous_error = 0.0f;
-    const float min_distance = 8.0f;  // minimum distance to a wall (this would evaluate to 0)
+    const float min_distance = 1.0f;  // minimum distance to a wall (this would evaluate to 0)
     // max_range_side/max_range_center would evaluate to 1
 
     // Clamp the ultrasonic sensor readouts wall between 0 (super close to a wall) and 1 (super far from a wall)
@@ -168,12 +168,11 @@ float follow_wall_with_pid(const PID *pid_parameters, float max_range_side, floa
     float adjustment = (pid_parameters->k_p) * error + (error - previous_error) * pid_parameters->k_d;
 
     rover_set_constant_speed(
-        pid_parameters->base_speed + adjustment,
-        pid_parameters->base_speed - adjustment
+        pid_parameters->base_speed - adjustment,
+        pid_parameters->base_speed + adjustment
     );
 
     previous_error = error;
-
     return adjustment;
 }
 
