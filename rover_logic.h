@@ -105,9 +105,8 @@ void state_initial(){
     disable_debug_led();
     // rover_turn_degrees(100, 0.24f, 0.0f, COUNTERCLOCKWISE);
     rover_set_constant_speed(-14.0f, 14.0);
-    while(!sensor_line_center){}
+    while(!sensor_line_right){} // wait until you're on the line
     state = state_follow_line;
-    // }
 }
 
 // the BIG BEAFY state
@@ -141,7 +140,6 @@ void state_follow_line(){
     // if we average that over a very long time window, we can see how different the speeds of the wheels have been
     // on average for the last while, which is a pretty good indicator of if we've had to turn a lot
     static float avg_speed_variance = 9999; // set to a large number for now
-    const float speed_threshold = 1.0f; // probably needs to be bigger
     const float weight = 0.98f; // might need to be ~0.999f because of the oscilator speed
     float speed_variance = 0.0f;
 
@@ -170,19 +168,23 @@ void state_follow_line(){
     // (3) see walls to side + still sees line --> state_sample_deposit
     // (4) all other missions accomplished --> state_look_for_lander
 
-
     float wall_distance_left = get_wall_distance_left();
     float wall_distance_right = get_wall_distance_right();
     float wall_distance_center = get_wall_distance_center();
     const float wall_detection_distance = 12.0f;
 
+    // Failsafe for if the robot is about to run into something
+    // It will back up and if it thinks it's in the canyon it will switch to canyon navigation
     if(wall_distance_center < 5.0f){
         rover_move_distance(5.0f, 0.3f, MOTOR_BWD);
-        if(!is_on_line() && (wall_distance_left < wall_detection_distance || wall_distance_right < wall_detection_distance)) switch_to_canyon_mode();
+
+        if(!is_on_line() && (wall_distance_left < wall_detection_distance || wall_distance_right < wall_detection_distance)) {
+            switch_to_canyon_mode();
+        }
     }
 
     // Condition (1)
-    if(!flag_canyon_navigated && !is_on_line() && wall_distance_left < wall_detection_distance && wall_distance_right < wall_detection_distance){        
+    if(!flag_canyon_navigated && !is_on_line() && (wall_distance_left < wall_detection_distance || wall_distance_right < wall_detection_distance)){        
         switch_to_canyon_mode();
         return;
     }
@@ -200,10 +202,10 @@ void state_follow_line(){
     }
 
     // Condition (4)
-    // if(flag_canyon_navigated && flag_collected_sample && flag_deposited_sample){
-    //     state = state_look_for_lander;
-    //     return;
-    // }
+    if(flag_canyon_navigated && flag_collected_sample && flag_deposited_sample){
+        state = state_look_for_lander;
+        return;
+    }
 
     // Finally, if none of the above conditions triggered and we still can't find the line,
     // switch states to state_find_line
