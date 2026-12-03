@@ -17,6 +17,7 @@
 #define WAIT(ticks) for(int i = 0; i < ticks; i++){}
 
 // prigress flags (set to true when we complete part of the course)
+unsigned short flag_has_sample = FALSE;
 unsigned short flag_collected_sample = FALSE;
 unsigned short flag_deposited_sample = FALSE;
 unsigned short flag_canyon_navigated = FALSE;
@@ -49,7 +50,8 @@ static function last_signifigant_state = state_follow_line;
 
 void initialize_rover_logic(){
     // flag_collected_sample = FALSE;
-    flag_collected_sample = TRUE;
+    flag_collected_sample = FALSE;
+    flag_has_sample = FALSE;
     flag_deposited_sample = FALSE;
     flag_canyon_navigated = FALSE;
     set_servo_angle(0);
@@ -196,13 +198,13 @@ void state_follow_line(){
     }
     
     // Condition (2)
-    if(SENSOR_IR_SAMPLE_VOLTAGE > 1.0f){
+    if(!flag_has_sample && SENSOR_IR_SAMPLE_VOLTAGE > IR_PHOTODIODE_THRESHOLD){
         state = state_sample_collect;
         return;
     }
 
     // Condition (3)
-    if((flag_collected_sample && !flag_deposited_sample) && (wall_distance_left < 10 && wall_distance_right < 10 && wall_distance_center > 12) && (is_on_line())){
+    if(flag_has_sample && (wall_distance_left < 10 && wall_distance_right < 10 && wall_distance_center > 12) && (is_on_line())){
         state = state_sample_deposit;
         return;
     }

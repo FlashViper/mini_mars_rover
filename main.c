@@ -33,7 +33,7 @@ int main(){
         // debug_proximity_sensors();
         set_servo_angle(25);
         while(DEBUG_BUTTON_PRESSED){}
-        while(!DEBUG_BUTTON_PRESSED){ set_debug_led_state(SENSOR_IR_SAMPLE_VOLTAGE > 0.75f); }
+        while(!DEBUG_BUTTON_PRESSED){ set_debug_led_state(SENSOR_IR_SAMPLE_VOLTAGE > IR_PHOTODIODE_THRESHOLD); }
         debug_proximity_sensors_individually();
         debug_qrd_sensors();
         set_servo_angle(0);
