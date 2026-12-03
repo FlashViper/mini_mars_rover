@@ -270,19 +270,37 @@ void state_sample_deposit(){
     }
     
     average_voltage /= max_samples;
-    if(average_voltage > 0.75){
-        direction = COUNTERCLOCKWISE;
-        pivot = 1;
+    
+    // If the ball is white set a few parameters telling us which direction to turn
+    int turn_direction = CLOCKWISE;
+    int pivot = 0;
+
+    if(average_voltage > 0.65f){
+        turn_direction = COUNTERCLOCKWISE;
+        // pivot = 1;
     }
 
-    rover_turn_degrees(90, 0.25f, pivot, direction);
-    // rover_move_distance(5.0, 0.1, MOTOR_BWD);
-    enable_debug_led();
-    set_servo_angle(90);
-    rover_turn_degrees(90, 0.25f, pivot, 1 - direction);
-    set_servo_angle(0);
     disable_debug_led();
+    set_debug_led_state(average_voltage > 0.75f);
+
+    // Turn to face whichever side we have decided to drop the ball into
+    rover_turn_degrees(90, 0.35f, pivot, turn_direction);
+    enable_debug_led();
+
+    // Open the ball hatch and wait a bit to allow the ball to fall out
+    set_servo_angle(90);
+    WAIT(15000)
+
+    // Turn back (this should put us back on the line)
+    rover_turn_degrees(90, 0.35f, pivot, 1 - direction);
+    set_servo_angle(0); // reset the servo angle
+    disable_debug_led();
+
+    // Set flags so the line following state knows how the mission is going
     flag_deposited_sample = TRUE;
+    flag_has_sample = FALSE;
+    
+    // Return to line following state
     state = state_follow_line;
 }
 
