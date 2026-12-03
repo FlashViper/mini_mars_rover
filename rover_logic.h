@@ -252,15 +252,11 @@ void state_sample_deposit(){
     disable_debug_led();
     // determine which box it needs to go into
     // then navegate to the box and put it in :)
-    // if(sensor_ball_color > 0){ // white
+    set_servo_angle(0); // Should already be at 0 but nice to make sure
     
-    // } else {
-        
-    // }
-    
-    set_servo_angle(0);
-    
-    const int max_samples = 100;
+    // Sample the ball's color a few times then average it
+    // just in case of sensor noise
+    const int max_samples = 10;
     float average_voltage = 0;
     int direction = CLOCKWISE;
     int pivot = -1;
