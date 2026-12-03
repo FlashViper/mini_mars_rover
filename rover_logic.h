@@ -227,17 +227,22 @@ void state_follow_line(){
 void state_sample_collect(){
     // find the sample container using IR and center yourself
     // then push the button
+    enable_debug_led();
+    set_servo_angle(0.0f);
+    WAIT(1000)
+    rover_move_distance(7.5f, 0.25f, MOTOR_FWD);
     rover_turn_degrees(90, 0.1, 0, COUNTERCLOCKWISE);
     set_servo_angle(15.0f);
     rover_move_distance(6, 0.3f, MOTOR_BWD);
-    rover_move_distance(1, 0.2f, MOTOR_FWD);
-    set_servo_angle(0.0f);
-    rover_set_fwd_speed(40);
-    while(!is_on_line()){}
-    while(is_on_line()){}
+    WAIT(15000)
+    rover_set_constant_speed(30, 30);
+    while(sensor_line_center + sensor_line_right + sensor_line_left < 2){}
+    while(sensor_line_center + sensor_line_right + sensor_line_left > 0.1){}
     rover_set_constant_speed(20, -20);
-    while(!is_on_line()){}
+    disable_debug_led();
+    while(sensor_line_center + sensor_line_right + sensor_line_left < 2){} // wait until on line
     flag_collected_sample = TRUE;
+    flag_has_sample = TRUE;
     state = state_follow_line;
 }
 
