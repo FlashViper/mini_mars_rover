@@ -146,6 +146,10 @@ unsigned short is_on_line() {
     return sensor_line_center || sensor_line_left || sensor_line_right;
 }
 
+unsigned short is_partially_on_line() {
+    return sensor_line_center + sensor_line_left + sensor_line_right > 1.9f;
+}
+
 
 float get_wall_distance_left(){
     return INCHES_PER_MILLIVOLT * GET_ULTRASONIC_VOLTAGE_LEFT();
