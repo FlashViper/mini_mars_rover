@@ -14,6 +14,8 @@
 #define SIMPLE 0
 #define NEW_AND_REFINED 2
 
+#define WAIT(ticks) for(int i = 0; i < ticks; i++){}
+
 // prigress flags (set to true when we complete part of the course)
 unsigned short flag_collected_sample = FALSE;
 unsigned short flag_deposited_sample = FALSE;
