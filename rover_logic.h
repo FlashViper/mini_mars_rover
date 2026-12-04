@@ -180,7 +180,14 @@ void state_sample_collect(){
     rover_move_distance(7.5f, 0.25f, MOTOR_FWD);
     rover_turn_degrees(90, 0.1, 0, COUNTERCLOCKWISE);
     set_servo_angle(15.0f);
-    rover_move_distance(6, 0.3f, MOTOR_BWD);
+    rover_move_distance(10.5f, 0.35f, MOTOR_BWD);
+    WAIT(15000)
+    WAIT(15000)
+    WAIT(15000)
+    WAIT(15000)
+    WAIT(15000)
+    WAIT(15000)
+    WAIT(15000)
     WAIT(15000)
     rover_set_constant_speed(30, 30);
     while(sensor_line_center + sensor_line_right + sensor_line_left < 2){}
