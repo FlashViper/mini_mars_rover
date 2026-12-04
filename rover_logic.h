@@ -79,36 +79,23 @@ void state_initial(){
     // then turn left :)
     disable_debug_led();
     disable_laser();
-    while(!is_on_line()){
-        rover_set_fwd_speed(30);
+
+    jump_start_motors(30);
+    
+    while(!is_partially_on_line()){
+        // rover_set_constant_speed(30, 30);
     }
+
     enable_debug_led();
+    
     float line_average = 1.0f;
     const float weight = 0.8f;
+
+
     while(line_average > 0.25f){
         follow_line_with_pid(&line_follower_fast_start);
         line_average = weight * line_average + (1 - weight) * is_on_line();
     }
-    // static int flag_found_line = FALSE;
-    // static int flag_found_line = 
-    // static long countdown = 2;
-
-    // last_signifigant_state = state_initial;
-    
-    // if(!flag_found_line){
-    //     rover_set_fwd_speed(16.0f);
-    //     if(is_on_line()) 
-    //         flag_found_line = TRUE;
-    //     return;
-    // } else if (countdown > 0) {
-    //     // follow_line_with_pid(&line_follower_slow_accurate); // change to reckless later ?
-    //     follow_line_with_pid(&line_follower_fast_start);
-    //     if(!is_on_line()){
-    //         countdown -= 1;
-    //     }
-
-    //     return;
-    // }
 
     disable_debug_led();
     // rover_turn_degrees(100, 0.24f, 0.0f, COUNTERCLOCKWISE);

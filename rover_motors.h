@@ -80,6 +80,20 @@ void initialize_rover_motors(){
     disable_motor_right();
 }
 
+void jump_start_motors(float speed) {
+    unsigned short direction = convert_to_direction(speed);
+    float revolutions_per_second = absolute_value_float(speed) / (PI * WHEEL_DIAMETER);
+    int ticks_per_second = revolutions_per_second * STEPS_PER_REVOLUTION;
+
+    enable_motor_left();
+    enable_motor_right();
+
+    MOTOR_LEFT_DIRECTION = direction;
+    MOTOR_RIGHT_DIRECTION = direction;
+    
+    quick_set_pwm_1_and_2(ticks_per_second);
+}
+
 /*
 A function for performing specific manuvers (like turning 90 degrees)
 Parameters:

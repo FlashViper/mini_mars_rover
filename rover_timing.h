@@ -105,6 +105,16 @@ INTERRUPT _T1Interrupt (void){
 }
 
 
+void quick_set_pwm_1_and_2(int pulses_per_second){
+    pwm_1_period = OSCILATOR_SPEED / T5_PRESCALER / pulses_per_second / 2; // math?
+    pwm_2_period = pwm_1_period;
+    PWM_1_PERIOD_REGISTER = pwm_1_period;
+    PWM_2_PERIOD_REGISTER = pwm_2_period;
+    PWM_1_DUTY_CYCLE_REGISTER = pwm_1_duty_cycle * pwm_1_period; // update the duty cycle
+    PWM_2_DUTY_CYCLE_REGISTER = pwm_2_duty_cycle * pwm_2_period; // update the duty cycle
+}
+
+
 void set_pwm_1_period(int pulses_per_second) {
     pwm_1_period = OSCILATOR_SPEED / T5_PRESCALER / pulses_per_second / 2; // math?
     PWM_1_PERIOD_REGISTER = pwm_1_period;
