@@ -136,18 +136,19 @@ void state_follow_line(){
             switch_to_canyon_mode();
         }
     }
-
-    // Condition (1)
-    if(!flag_canyon_navigated && !is_on_line() && (wall_distance_left < wall_detection_distance || wall_distance_right < wall_detection_distance)){        
-        switch_to_canyon_mode();
-        return;
-    }
     
     // Condition (2)
     if(!flag_has_sample && SENSOR_IR_SAMPLE_VOLTAGE > IR_PHOTODIODE_THRESHOLD){
         state = state_sample_collect;
         return;
     }
+    
+    // Condition (1)
+    if(!is_on_line() && (wall_distance_left < wall_detection_distance || wall_distance_right < wall_detection_distance)){        
+        switch_to_canyon_mode();
+        return;
+    }
+    
 
     // Condition (3)
     if(flag_has_sample && (wall_distance_left < 10 && wall_distance_right < 10 && wall_distance_center > 12) && (is_on_line())){
