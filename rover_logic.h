@@ -34,6 +34,7 @@ void state_look_for_lander();
 void state_enter_lander();
 void state_antenna_seek();
 
+void switch_to_final_stretch();
 void state_find_line();
 void state_panic();
 void state_final();
@@ -55,8 +56,8 @@ void initialize_rover_logic(){
     flag_deposited_sample = FALSE;
     flag_canyon_navigated = FALSE;
     set_servo_angle(0);
-    // state = state_initial;
-    state = state_follow_line;
+    state = state_initial;
+    // state = state_follow_line;
     set_active_photodiode(SAMPLE_PHOTODIODE);
     disable_laser();
 }
@@ -125,7 +126,7 @@ void state_follow_line(){
     float wall_distance_left = get_wall_distance_left();
     float wall_distance_right = get_wall_distance_right();
     float wall_distance_center = get_wall_distance_center();
-    const float wall_detection_distance = 12.0f;
+    const float wall_detection_distance = 8.0f;
 
     // Failsafe for if the robot is about to run into something
     // It will back up and if it thinks it's in the canyon it will switch to canyon navigation
@@ -177,7 +178,7 @@ void state_sample_collect(){
     enable_debug_led();
     set_servo_angle(0.0f);
     WAIT(1000)
-    rover_move_distance(7.5f, 0.25f, MOTOR_FWD);
+    rover_move_distance(5.75f, 0.25f, MOTOR_FWD);
     rover_turn_degrees(90, 0.1, 0, COUNTERCLOCKWISE);
     set_servo_angle(15.0f);
     rover_move_distance(10.5f, 0.35f, MOTOR_BWD);
@@ -399,6 +400,15 @@ void state_canyon_back_up(){
     // rover_set_constant_speed(0, 0);
     rover_move_distance(18.0f, 0.5, MOTOR_BWD);
     switch_to_canyon_mode();
+}
+
+void switch_to_final_stretch() {
+    while(sensor_line_center){
+        rover_set_constant_speed(23, 28);
+    }
+
+    jump_start_motors(25);
+    state = state_look_for_lander;
 }
 
 // once all tasks have been completed, the robot knows the lander is coming right up
