@@ -4,6 +4,8 @@
 #include "xc.h"
 #include "constants.h"
 #include "rover_sensors.h"
+#include "servo.h"
+#include "rover_motors.h"
 
 #define DEBUG_LED _LATB7
 #define DEBUG_BUTTON_PRESSED PORTAbits.RA2
@@ -37,39 +39,39 @@ void set_debug_led_state(unsigned short state){
     else disable_debug_led();
 }
 
-void debug_qrd_sensors(){
-    disable_debug_led();
-    while(DEBUG_BUTTON_PRESSED){}
+// void debug_qrd_sensors(){
+//     disable_debug_led();
+//     while(DEBUG_BUTTON_PRESSED){}
 
-    while(!DEBUG_BUTTON_PRESSED){
-        if(!DEBUG_LEFT_LINE_SENSOR_SEEING_WHITE){
-            enable_debug_led();
-        } else {
-            disable_debug_led();
-        }
-    }
+//     while(!DEBUG_BUTTON_PRESSED){
+//         if(!DEBUG_LEFT_LINE_SENSOR_SEEING_WHITE){
+//             enable_debug_led();
+//         } else {
+//             disable_debug_led();
+//         }
+//     }
 
-    while(DEBUG_BUTTON_PRESSED){}
+//     while(DEBUG_BUTTON_PRESSED){}
     
-    while(!DEBUG_BUTTON_PRESSED){
-        if(!DEBUG_CENTER_LINE_SENSOR_SEEING_WHITE){
-            enable_debug_led();
-        } else {
-            disable_debug_led();
-        }
-    }
+//     while(!DEBUG_BUTTON_PRESSED){
+//         if(!DEBUG_CENTER_LINE_SENSOR_SEEING_WHITE){
+//             enable_debug_led();
+//         } else {
+//             disable_debug_led();
+//         }
+//     }
     
-    while(DEBUG_BUTTON_PRESSED){}
-    while(!DEBUG_BUTTON_PRESSED){
-        if(!DEBUG_RIGHT_LINE_SENSOR_SEEING_WHITE){
-            enable_debug_led();
-        } else {
-            disable_debug_led();
-        }
-    }
+//     while(DEBUG_BUTTON_PRESSED){}
+//     while(!DEBUG_BUTTON_PRESSED){
+//         if(!DEBUG_RIGHT_LINE_SENSOR_SEEING_WHITE){
+//             enable_debug_led();
+//         } else {
+//             disable_debug_led();
+//         }
+//     }
 
-    while(DEBUG_BUTTON_PRESSED){}
-}
+//     while(DEBUG_BUTTON_PRESSED){}
+// }
 
 
 void debug_proximity_sensors(){
@@ -89,28 +91,45 @@ void debug_proximity_sensors(){
     while(DEBUG_BUTTON_PRESSED){}
 }
 
-void debug_proximity_sensors_individually(){
-    disable_debug_led();
-    const float test_distance = 5.0f;
+// void debug_proximity_sensors_individually(){
+//     disable_debug_led();
+//     const float test_distance = 7.0f;
 
-    while(DEBUG_BUTTON_PRESSED){}
+//     while(DEBUG_BUTTON_PRESSED){}
 
-    while(!DEBUG_BUTTON_PRESSED){
-        set_debug_led_state(get_wall_distance_left() < test_distance);
-    }
+//     while(!DEBUG_BUTTON_PRESSED){
+//         set_debug_led_state(get_wall_distance_left() < test_distance);
+//     }
 
-    while(DEBUG_BUTTON_PRESSED){}
+//     while(DEBUG_BUTTON_PRESSED){}
     
-    while(!DEBUG_BUTTON_PRESSED){
-        set_debug_led_state(get_wall_distance_center() < test_distance);
-    }
+//     while(!DEBUG_BUTTON_PRESSED){
+//         set_debug_led_state(get_wall_distance_center() < test_distance);
+//     }
     
-    while(DEBUG_BUTTON_PRESSED){}
-    while(!DEBUG_BUTTON_PRESSED){
-        set_debug_led_state(get_wall_distance_right() < test_distance);
-    }
+//     while(DEBUG_BUTTON_PRESSED){}
+//     while(!DEBUG_BUTTON_PRESSED){
+//         set_debug_led_state(get_wall_distance_right() < test_distance);
+//     }
 
+//     while(DEBUG_BUTTON_PRESSED){}
+
+// }
+
+void run_system_diagnostics() {
+    set_servo_angle(25);
     while(DEBUG_BUTTON_PRESSED){}
+    while(!DEBUG_BUTTON_PRESSED){ set_debug_led_state(SENSOR_IR_SAMPLE_VOLTAGE > IR_PHOTODIODE_THRESHOLD); }
+    // debug_proximity_sensors_individually();
+    // debug_qrd_sensors();
+    set_servo_angle(0);
+    while(!DEBUG_BUTTON_PRESSED){}
+    for(int i = 0; i < 15000; i++){}
+    // if(DEBUG_BUTTON_PRESSED){
+    //     for(int i = 0; i < 10000; i++){}
+    //     rover_turn_degrees(90, 0.25f, 0, CLOCKWISE);
+    //     rover_turn_degrees(90, 0.25f, 0, COUNTERCLOCKWISE);
+    // }
 
 }
 #endif
