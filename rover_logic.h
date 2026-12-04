@@ -158,7 +158,7 @@ void state_follow_line(){
 
     // Condition (4)
     if(flag_canyon_navigated && flag_collected_sample && flag_deposited_sample){
-        state = state_look_for_lander;
+        switch_to_final_stretch();
         return;
     }
 
@@ -400,14 +400,56 @@ void state_canyon_back_up(){
 // in the future we might want to track the distance we've traveled on average and use that to count the number of tiles
 // that we've probably traveled, then use that as another metric for switching to this state
 void state_look_for_lander() {
-    follow_line_with_right_sensor_only(&line_follower_slow_accurate);
-    if(sensor_line_left && sensor_line_right){
-        state = state_enter_lander;
+    const PID line_follower_lander_seek = {
+        25.0f, 13.0f, 40.0f, 0, 1.0f, 1.0f
+    };
+
+    unsigned int counter = 0;
+    unsigned short led_on = FALSE;
+    counter ++;
+
+    if(counter > 3500){
+        set_debug_led_state(led_on);
+        led_on = 1 - led_on;
+        counter = 0;
     }
+
+    if(sensor_line_left && sensor_line_right) enable_debug_led();
+
+    follow_line_with_right_sensor_only(&line_follower_lander_seek);
+    if(sensor_line_left){
+        rover_set_constant_speed(line_follower_lander_seek.base_speed, line_follower_lander_seek.base_speed);
+        WAIT(15000)
+        WAIT(15000)
+        WAIT(15000)
+        // while(sensor_line_left){
+        //     follow_line_with_right_sensor_only(&line_follower_lander_seek);
+        // }
+        if(!sensor_line_right && !sensor_line_center) {
+            float direction = 1;
+            if(sensor_line_center) direction *= -1;
+            rover_set_constant_speed(direction * line_follower_lander_seek.base_speed, direction * -line_follower_lander_seek.base_speed * 0.75f);
+            while(!sensor_line_center && !sensor_line_right){}
+        } else {
+        state = state_enter_lander;
+            return;// TRUE;
+        }
+    }
+
+    return;// FALSE;
 }
 
 void state_enter_lander(){
-    rover_turn_degrees(90, 0.1f, 0.0f, CLOCKWISE);
+    enable_debug_led();
+    if(sensor_line_left){
+        rover_set_constant_speed(25, 25);
+        while(sensor_line_left){}
+    }
+    rover_move_distance(4.0f, 0.13f, MOTOR_FWD);
+    rover_set_constant_speed(-25, 25);
+    while(is_on_line()){}
+    while(!is_partially_on_line()){}
+    // rover_turn_degrees(90, 0.1f, 0.0f, COUNTERCLOCKWISE);
 
     // static PID line_follower_in_reverse = line_follower_slow_accurate;
     // line_follower_in_reverse.base_speed *= -1; // make sure we're following it in reverse since we're backing in :)
@@ -417,10 +459,15 @@ void state_enter_lander(){
         follow_line_with_pid(&line_follower_slow_accurate);
     }
 
+    rover_set_constant_speed(25, 25);
+    while(get_wall_distance_center() > 5.0f){}
+
+    rover_set_constant_speed(0, 0);
     state = state_antenna_seek;
 }
 
 void state_antenna_seek(){
+    rover_set_constant_speed(0, 0);
     set_active_photodiode(LASER_PHOTODIODE);
     disable_laser();
     // point antenna up at the thing
