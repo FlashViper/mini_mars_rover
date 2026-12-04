@@ -46,6 +46,10 @@ typedef struct {
 // };
 
 const PID line_follower_slow_accurate = {
+    30.0f, 19.5f, 35.0f, 0, 1.0f, 1.5f
+};
+
+const PID line_follower_slow_accurate_v1 = {
     20.0f, 13.0f, 18.0f, 0, 1.0f, 1.0f
 };
 
