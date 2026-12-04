@@ -12,7 +12,7 @@
 #include "rover_motors.h"
 #include "debug.h"
 #include "laser.h"
-#include "rover_milestones.h"
+// #include "rover_milestones.h"
 #include "servo.h"
 
 #define DEBUG 1
@@ -30,28 +30,27 @@ int main(){
     
     if(DEBUG_BUTTON_PRESSED){
         mode = DEBUG;
-        // debug_proximity_sensors();
-        set_servo_angle(25);
-        while(DEBUG_BUTTON_PRESSED){}
-        while(!DEBUG_BUTTON_PRESSED){ set_debug_led_state(SENSOR_IR_SAMPLE_VOLTAGE > IR_PHOTODIODE_THRESHOLD); }
-        debug_proximity_sensors_individually();
-        debug_qrd_sensors();
-        set_servo_angle(0);
-        wait_for_input();
-        rover_turn_degrees(90, 0.25f, 0, CLOCKWISE);
-        rover_turn_degrees(90, 0.25f, 0, COUNTERCLOCKWISE);
+        debug_proximity_sensors();
+        run_system_diagnostics();
     }
     
     initialize_rover_logic();
-    if(mode == DEBUG){
-        state = state_initial;
-    }
+    // if(get_wall_distance_center() < 3.5f){
+    //     state = state_follow_line;
+    // }
     enable_debug_led();
     wait_for_input();
     disable_debug_led();
     while(1){   
-        // state_canyon_new_and_refined();
         rover_logic_run();
+        // state_canyon_new_and_refined();
+        // state_follow_line();
+        // unsigned int found_place = state_look_for_lander();
+        // if(found_place){
+        //     state_enter_lander();
+        //     state_antenna_seek();
+        //     wait_for_input();
+        // }
     }
     
     return 0;
