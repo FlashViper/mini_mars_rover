@@ -472,7 +472,7 @@ void state_enter_lander(){
     // line_follower_in_reverse.base_speed *= -1; // make sure we're following it in reverse since we're backing in :)
 
     
-    while(is_on_line() || get_wall_distance_center() > 9){
+    while(is_on_line()){
         follow_line_with_pid(&line_follower_slow_accurate);
     }
 
