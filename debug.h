@@ -14,6 +14,8 @@
 #define DEBUG_CENTER_LINE_SENSOR_SEEING_WHITE _RB14
 #define DEBUG_RIGHT_LINE_SENSOR_SEEING_WHITE _RB13
 
+#define FAR_LINE_SENSOR_SEEING_WHITE 1 - _RB7
+
 
 unsigned int debug_led_enabled = FALSE;
 
@@ -116,15 +118,48 @@ void debug_proximity_sensors(){
 
 // }
 
-void run_system_diagnostics() {
-    set_servo_angle(25);
-    while(DEBUG_BUTTON_PRESSED){}
-    while(!DEBUG_BUTTON_PRESSED){ set_debug_led_state(SENSOR_IR_SAMPLE_VOLTAGE > IR_PHOTODIODE_THRESHOLD); }
-    // debug_proximity_sensors_individually();
-    // debug_qrd_sensors();
-    set_servo_angle(0);
+
+void disable_debug_and_enable_far_qrd(){
+    _TRISB7 = INPUT;
+    _TRISA2 = OUTPUT;
+    _LATA2 = 1;
+}
+
+void disable_far_qrd_and_enable_debug(){
+    _LATA2 = 0;
+    initialize_debug();
+}
+
+void debug_far_qrd(){
+    disable_debug_and_enable_far_qrd();
+
+    while(!is_partially_on_line()){
+        if(FAR_LINE_SENSOR_SEEING_WHITE){
+            set_servo_angle(30);
+        } else {
+            set_servo_angle(0);
+        }
+    }
+
+    disable_far_qrd_and_enable_debug();
     while(!DEBUG_BUTTON_PRESSED){}
-    for(int i = 0; i < 15000; i++){}
+    while(DEBUG_BUTTON_PRESSED){}
+}
+
+void run_system_diagnostics() {
+    // while(DEBUG_BUTTON_PRESSED){}
+    // while(!DEBUG_BUTTON_PRESSED){
+    //     set_debug_led_state(BALL_IS_WHITE);
+    // }
+    // debug_far_qrd();
+    // set_servo_angle(25);
+    // while(DEBUG_BUTTON_PRESSED){}
+    // while(!DEBUG_BUTTON_PRESSED){ set_debug_led_state(SENSOR_IR_SAMPLE_VOLTAGE > IR_PHOTODIODE_THRESHOLD); }
+    // // debug_proximity_sensors_individually();
+    // // debug_qrd_sensors();
+    // set_servo_angle(0);
+    // while(!DEBUG_BUTTON_PRESSED){}
+    // for(int i = 0; i < 15000; i++){}
     // if(DEBUG_BUTTON_PRESSED){
     //     for(int i = 0; i < 10000; i++){}
     //     rover_turn_degrees(90, 0.25f, 0, CLOCKWISE);
