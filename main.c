@@ -25,8 +25,9 @@ int main(){
     initialize_laser();
     initialize_servo();
     initialize_debug();
-
+    
     unsigned short mode = NORMAL;
+    disable_far_qrd_and_enable_debug();
     
     if(DEBUG_BUTTON_PRESSED){
         mode = DEBUG;
@@ -35,9 +36,12 @@ int main(){
     }
     
     initialize_rover_logic();
-    // if(get_wall_distance_center() < 3.5f){
-    //     state = state_follow_line;
-    // }
+    if(mode == DEBUG) {
+        flag_has_sample = TRUE;
+        flag_collected_sample = TRUE;
+        flag_canyon_navigated = TRUE;
+    }
+    
     enable_debug_led();
     wait_for_input();
     disable_debug_led();

@@ -8,7 +8,7 @@
 #define MAX_ANGLE_PULSE_LENGTH 2.5e-3f // seconds
 #define ANGLE_MIN 0
 #define ANGLE_MAX 180
-#define ANGLE_LIMIT 90
+#define ANGLE_LIMIT 87
 
 void initialize_servo();
 void set_servo_angle(float angle);
@@ -24,7 +24,7 @@ void set_servo_angle(float angle){
     float corrected_angle = angle;
     if(corrected_angle > ANGLE_LIMIT) corrected_angle = ANGLE_LIMIT;
     if(corrected_angle < ANGLE_MIN) corrected_angle = ANGLE_MIN;
-    corrected_angle = ANGLE_MAX - corrected_angle;
+    // corrected_angle = ANGLE_MAX - corrected_angle;
 
     // float angle_percent = (corrected_angle - ANGLE_MIN) / (ANGLE_MAX - ANGLE_MIN);
     // float duty_cycle_seconds = angle_percent * (MAX_ANGLE_PULSE_LENGTH - MIN_ANGLE_PULSE_LENGTH) + MIN_ANGLE_PULSE_LENGTH;

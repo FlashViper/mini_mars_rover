@@ -46,7 +46,7 @@ typedef struct {
 // };
 
 const PID line_follower_slow_accurate = {
-    30.0f, 19.5f, 35.0f, 0, 1.0f, 1.5f
+    30.0f, 22.5f, 35.0f, 0, 1.0f, 1.5f
 };
 
 const PID line_follower_slow_accurate_v1 = {
@@ -61,6 +61,10 @@ const PID line_follower_fast_reckless = {
 
 const PID line_follower_fast_start = {
     40.0f, 18.0f, 6.0f, 0, 1.0, 1.0
+};
+
+const PID line_follower_lander_seek = {
+        25.0f, 19.0f, 40.0f, 0, 1.0f, 1.0f
 };
 
 
@@ -172,8 +176,8 @@ float follow_wall_with_pid(const PID *pid_parameters, float max_range_side, floa
     float adjustment = (pid_parameters->k_p) * error + (error - previous_error) * pid_parameters->k_d;
 
     rover_set_constant_speed(
-        pid_parameters->base_speed - adjustment,
-        pid_parameters->base_speed + adjustment
+        pid_parameters->base_speed + adjustment,
+        pid_parameters->base_speed - adjustment
     );
 
     previous_error = error;

@@ -91,6 +91,9 @@ void jump_start_motors(float speed) {
     MOTOR_LEFT_DIRECTION = direction;
     MOTOR_RIGHT_DIRECTION = direction;
     
+    set_pwm_1_duty_cycle(0);
+    set_pwm_2_duty_cycle(0);
+
     quick_set_pwm_1_and_2(ticks_per_second);
 }
 
