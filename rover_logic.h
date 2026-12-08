@@ -370,7 +370,8 @@ void state_canyon_new_and_refined() {
     float distance_right = get_wall_distance_right();
     float distance_center = get_wall_distance_center();
 
-    if(distance_center < 14.75f){
+    if(distance_center < 15.75f){
+        
         unsigned short turned = TRUE;
         distance_left = 0;
         distance_right = 0;
