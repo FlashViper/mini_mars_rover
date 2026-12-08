@@ -409,7 +409,7 @@ void state_canyon_new_and_refined() {
             set_pwm_1_duty_cycle(0.5f);
             set_pwm_2_duty_cycle(0.5f);
 
-            // rover_move_distance(14, 0.3f, MOTOR_FWD);
+            rover_move_distance(8, 0.3f, MOTOR_FWD);
         }
     } else {
         const float distance_threshold = 5.0f;
