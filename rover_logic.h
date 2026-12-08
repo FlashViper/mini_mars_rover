@@ -117,32 +117,6 @@ void state_initial(){
     while(!is_partially_on_line()){} // wait until you're on the line
     disable_far_qrd_and_enable_debug();
     state = state_follow_line;
-    // while(!is_partially_on_line()){
-    //     // rover_set_constant_speed(30, 30);
-    // }
-
-    // while(sensor_line_center){
-    //     rover_set_constant_speed(-14, 16);
-    // }
-
-    
-    // float line_average = 1.0f;
-    // // float line_average = 0.0f;
-    // const float weight = 0.65f;
-    // enable_debug_led();
-    
-    
-    // while(line_average > 0.1f){
-    // // while(line_average < 0.5f){
-    //     follow_line_with_pid(&line_follower_fast_start);
-    //     line_average = weight * line_average + (1 - weight) * is_on_line();
-    //     // follow_line_with_right_sensor_only(&line_follower_lander_seek);
-    //     // line_average = weight * line_average + (1 - weight) * is_on_line();
-    // }
-    // rover_set_constant_speed(40, 40);
-    // while(is_on_line()){}
-
-    
 }
 
 // the BIG BEAFY state
@@ -202,12 +176,6 @@ void state_follow_line(){
         switch_to_final_stretch();
         return;
     }
-
-    // Finally, if none of the above conditions triggered and we still can't find the line,
-    // switch states to state_find_line
-    // if(!is_on_line() && absolute_value_float(speed_variance) < 2.0f){
-    //     return;
-    // }
 }
 
 // state for picking up the ping pong ball
@@ -289,58 +257,19 @@ void state_sample_deposit(){
     WAIT(32000)
     WAIT(32000)
     WAIT(32000)
-    WAIT(32000)
-    WAIT(32000)
-    WAIT(32000)
+    // WAIT(32000)
+    // WAIT(32000)
+    // WAIT(32000)
     
-    unsigned short line_turnaround_direction = (turn_direction == COUNTERCLOCKWISE) ? 1 : -1;
-    rover_move_distance(fwd_distance, 0.2f, MOTOR_FWD);
-    // rover_set_constant_speed(25, 25);
-    // while (!is_partially_on_line()) {}
+    // unsigned short line_turnaround_direction = (turn_direction == COUNTERCLOCKWISE) ? 1 : -1;
+    rover_move_distance(fwd_distance - 1, 0.2f, MOTOR_FWD);
+
     rover_turn_degrees(turn_angle, 0.2, 0, 1 - turn_direction);
-    rover_move_distance(fwd_distance + 2, 0.2f, MOTOR_BWD);
+    rover_move_distance(8, 0.2f, MOTOR_BWD);
     rover_set_constant_speed(-25, -25);
     while(!is_partially_on_line()){}
-    // while (is_on_line()) {}
-
-    // rover_move_distance(4, 0.15f, MOTOR_FWD);
-    // rover_set_constant_speed(25 * line_turnaround_direction, -25 * line_turnaround_direction);
-    // while(!is_partially_on_line()){}
-    
-    // rover_move_distance(fwd_distance, 0.2f, MOTOR_FWD);
-    // rover_turn_degrees(turn_angle, 0.1, 0, 1 - turn_direction);
-    // rover_move_distance(6.0, 0.2, MOTOR_BWD);
-
-    // rover_move_distance(1.0f, 0.1f, MOTOR_FWD);
-    // rover_turn_degrees(110 - turn_angle, 0.15, 0, turn_direction);
-    // disable_debug_and_enable_far_qrd();
-    // rover_set_constant_speed(25, 25);
-    // while(!FAR_LINE_SENSOR_SEEING_WHITE){}
-    // while(FAR_LINE_SENSOR_SEEING_WHITE){}
-    
-    // if(turn_direction == CLOCKWISE){
-    //     rover_set_constant_speed(-25, 25);
-    // } else {
-    //     rover_set_constant_speed(25, -25);
-    // }
-    
-    // while(!is_partially_on_line() || FAR_LINE_SENSOR_SEEING_WHITE){}
-    // disable_far_qrd_and_enable_debug();
-
-    // rover_move_distance(7.0f, 0.2f, MOTOR_FWD);
-    // rover_turn_degrees(52, 0.1, 0, 1 - turn_direction);
-    // rover_move_distance(5, 0.15, MOTOR_FWD);
-    // unsigned short line_turnaround_direction = (turn_direction == COUNTERCLOCKWISE) ? 1 : -1;
-
-    // rover_set_constant_speed(25 * line_turnaround_direction, -25 * line_turnaround_direction);
-    // while(!is_partially_on_line()){}
-    // rover_move_distance(9, 0.3f, MOTOR_FWD);
-
-    // rover_move_distance(4.0f, 0.14f, MOTOR_FWD);
-    // rover_turn_degrees(90, 0.2f, pivot, 1 - turn_direction);
-    // rover_set_constant_speed(20 * line_turnaround_direction, -20 * line_turnaround_direction);
-    // while(!is_partially_on_line()){}
     set_servo_angle(SERVO_RESTING_ANGLE); // reset the servo angle
+
     disable_debug_led();
 
     // Set flags so the line following state knows how the mission is going
@@ -371,7 +300,7 @@ void state_canyon_new_and_refined() {
     float distance_center = get_wall_distance_center();
 
     if(distance_center < 15.75f){
-        
+
         unsigned short turned = TRUE;
         distance_left = 0;
         distance_right = 0;
@@ -456,6 +385,7 @@ void exit_canyon_mode() {
         wall_direction = 1;
     } else if (wall_direction < -min_distance) {
         wall_direction = -1;
+        disable_debug_led();
     }
     
     // Now start turning in the direction of the line (oposite direction of the canyon wall)
@@ -476,7 +406,7 @@ void exit_canyon_mode() {
         }
     }
 
-    if(get_wall_distance_center() < 10){
+    if(get_wall_distance_center() < 15){
         rover_turn_degrees(180, 0.35f, 0, CLOCKWISE);
     }
 
