@@ -394,8 +394,8 @@ void state_canyon_new_and_refined() {
             rover_set_constant_speed(0, 0);
         }   
 
-        if(distance_left - distance_right > 2.0f) rover_turn_degrees(100, 0.2f, 0, COUNTERCLOCKWISE);
-        else if(distance_right - distance_left > 2.0f) rover_turn_degrees(100, 0.2f, 0, CLOCKWISE);
+        if(distance_left - distance_right > 2.0f) rover_turn_degrees(110, 0.2f, 0, COUNTERCLOCKWISE);
+        else if(distance_right - distance_left > 2.0f) rover_turn_degrees(110, 0.2f, 0, CLOCKWISE);
         else {
             turned = FALSE;
             rover_move_distance(3, 0.2f, MOTOR_BWD);
@@ -439,14 +439,14 @@ void exit_canyon_mode() {
     enable_debug_led();
     float distance_left = 0.0f;
     float distance_right = 0.0f;
-    // const int samples = 16;
-    // for (int i = 0; i < samples; i++) {
-    //     distance_left = get_wall_distance_left();
-    //     distance_right = get_wall_distance_right();
-    // }
+    const int samples = 16;
+    for (int i = 0; i < samples; i++) {
+        distance_left += get_wall_distance_left();
+        distance_right += get_wall_distance_right();
+    }
 
-    // distance_left /= samples;
-    // distance_right /= samples;
+    distance_left /= samples;
+    distance_right /= samples;
     
     float wall_direction = distance_right - distance_left;
     const float min_distance = 1.5f;
