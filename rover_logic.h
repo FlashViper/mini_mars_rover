@@ -113,7 +113,7 @@ void state_initial(){
     
     disable_debug_led();
     // rover_turn_degrees(100, 0.24f, 0.0f, COUNTERCLOCKWISE);
-    rover_set_constant_speed(-20.5f, 20.5f);
+    rover_set_constant_speed(-35.0f, 35.0f);
     while(!is_partially_on_line()){} // wait until you're on the line
     disable_far_qrd_and_enable_debug();
     state = state_follow_line;
@@ -192,7 +192,7 @@ void state_follow_line(){
     
 
     // Condition (3)
-    if(flag_has_sample && (wall_distance_left < 10 && wall_distance_right < 10 && wall_distance_center > 12) && (is_on_line())){
+    if(flag_has_sample && (wall_distance_left < 12.5f && wall_distance_right < 12.5f && wall_distance_center > 12) && (is_on_line())){
         state = state_sample_deposit;
         return;
     }
@@ -221,7 +221,7 @@ void state_sample_collect(){
     rover_move_distance(4.25f, 0.22f, MOTOR_FWD);
     rover_turn_degrees(90, 0.1, 0, COUNTERCLOCKWISE);
     set_servo_angle(SERVO_RESTING_ANGLE);
-    rover_move_distance(13.5f, 0.35f, MOTOR_BWD);
+    rover_move_distance(10.5f, 0.2f, MOTOR_BWD);
     WAIT(15000)
     WAIT(15000)
     WAIT(15000)
@@ -261,12 +261,10 @@ void state_sample_deposit(){
     // Set a few parameters telling us which direction to turn
     // If the ball is black (default) we want to put it in the right bin
     int turn_direction = COUNTERCLOCKWISE;
-    int pivot = 0;
 
     // If ball is white drop it off in the left bin instead
     if(average_voltage > 0.65f){
         turn_direction = CLOCKWISE;
-        // pivot = 1;
     }
     
     disable_debug_led();
@@ -277,53 +275,58 @@ void state_sample_deposit(){
     // Turn to face whichever side we have decided to drop the ball into
     rover_move_distance(6.0f, 0.2f, MOTOR_FWD);
     rover_turn_degrees(turn_angle, 0.1, 0, turn_direction);
+    set_servo_angle(90);
     rover_move_distance(fwd_distance, 0.2f, MOTOR_BWD);
     enable_debug_led();
 
     // Open the ball hatch and wait a bit to allow the ball to fall out
+    WAIT(32000)
+    WAIT(32000)
+    WAIT(32000)
+    WAIT(32000)
+    WAIT(32000)
+    WAIT(32000)
+    WAIT(32000)
+    WAIT(32000)
+    WAIT(32000)
+    WAIT(32000)
+    WAIT(32000)
+    WAIT(32000)
     
-    set_servo_angle(90);
-    
-    WAIT(32000)
-    WAIT(32000)
-    WAIT(32000)
-    WAIT(32000)
-    WAIT(32000)
-    WAIT(32000)
-    WAIT(32000)
-    WAIT(32000)
-    WAIT(32000)
-    WAIT(32000)
-    WAIT(32000)
-    WAIT(32000)
-    // Turn back (this should put us back on the line)
-    // rover_set_constant_speed(20, 20);
-    
+    unsigned short line_turnaround_direction = (turn_direction == COUNTERCLOCKWISE) ? 1 : -1;
+    rover_move_distance(fwd_distance, 0.2f, MOTOR_FWD);
+    // rover_set_constant_speed(25, 25);
+    // while (!is_partially_on_line()) {}
+    rover_turn_degrees(turn_angle, 0.2, 0, 1 - turn_direction);
+    rover_move_distance(fwd_distance + 2, 0.2f, MOTOR_BWD);
+    rover_set_constant_speed(-25, -25);
+    while(!is_partially_on_line()){}
+    // while (is_on_line()) {}
+
+    // rover_move_distance(4, 0.15f, MOTOR_FWD);
+    // rover_set_constant_speed(25 * line_turnaround_direction, -25 * line_turnaround_direction);
     // while(!is_partially_on_line()){}
-    // while(is_on_line()){}
+    
+    // rover_move_distance(fwd_distance, 0.2f, MOTOR_FWD);
+    // rover_turn_degrees(turn_angle, 0.1, 0, 1 - turn_direction);
+    // rover_move_distance(6.0, 0.2, MOTOR_BWD);
 
-
-    // rover_move_distance(2.5f, 0.1f, MOTOR_FWD);
-    // if(is_on_line()){
-    //     while(is_on_line()){
-    //         rover_set_constant_speed(25, 25);
-    //     }
+    // rover_move_distance(1.0f, 0.1f, MOTOR_FWD);
+    // rover_turn_degrees(110 - turn_angle, 0.15, 0, turn_direction);
+    // disable_debug_and_enable_far_qrd();
+    // rover_set_constant_speed(25, 25);
+    // while(!FAR_LINE_SENSOR_SEEING_WHITE){}
+    // while(FAR_LINE_SENSOR_SEEING_WHITE){}
+    
+    // if(turn_direction == CLOCKWISE){
+    //     rover_set_constant_speed(-25, 25);
+    // } else {
+    //     rover_set_constant_speed(25, -25);
     // }
-    rover_move_distance(1.0f, 0.1f, MOTOR_FWD);
-    rover_turn_degrees(110 - turn_angle, 0.15, 0, turn_direction);
-    disable_debug_and_enable_far_qrd();
-    rover_set_constant_speed(25, 25);
-    while(!FAR_LINE_SENSOR_SEEING_WHITE){}
-    while(FAR_LINE_SENSOR_SEEING_WHITE){}
     
-    if(turn_direction == CLOCKWISE){
-        rover_set_constant_speed(-25, 25);
-    } else {
-        rover_set_constant_speed(25, -25);
-    }
-    
-    while(!is_partially_on_line() || FAR_LINE_SENSOR_SEEING_WHITE){}
-    disable_far_qrd_and_enable_debug();
+    // while(!is_partially_on_line() || FAR_LINE_SENSOR_SEEING_WHITE){}
+    // disable_far_qrd_and_enable_debug();
+
     // rover_move_distance(7.0f, 0.2f, MOTOR_FWD);
     // rover_turn_degrees(52, 0.1, 0, 1 - turn_direction);
     // rover_move_distance(5, 0.15, MOTOR_FWD);
@@ -357,16 +360,17 @@ void enter_canyon(){
 
 
 void state_canyon_new_and_refined() {
+    disable_debug_led();
     set_active_photodiode(1000); // disable both photodiodes
     const PID pid_canyon_2 = {
-        28.0f, 18.0f, 3.0f, 0.0, 1.0, 0
+        32.0f, 40.0f, 3.0f, 0.0, 1.0, 0
     };
     
     float distance_left = get_wall_distance_left();
     float distance_right = get_wall_distance_right();
     float distance_center = get_wall_distance_center();
 
-    if(distance_center < 16.5f){
+    if(distance_center < 14.75f){
         unsigned short turned = TRUE;
         distance_left = 0;
         distance_right = 0;
@@ -387,69 +391,85 @@ void state_canyon_new_and_refined() {
             rover_set_constant_speed(-24, -24);
             while(get_wall_distance_center() < 9.0f){}
             rover_set_constant_speed(0, 0);
-        }
+        }   
 
-        if(distance_left - distance_right > 1.0f) rover_turn_degrees(90, 0.15f, 0, COUNTERCLOCKWISE);
-        else if(distance_right - distance_left > 1.0f) rover_turn_degrees(90, 0.15f, 0, CLOCKWISE);
+        if(distance_left - distance_right > 2.0f) rover_turn_degrees(100, 0.2f, 0, COUNTERCLOCKWISE);
+        else if(distance_right - distance_left > 2.0f) rover_turn_degrees(100, 0.2f, 0, CLOCKWISE);
         else {
             turned = FALSE;
             rover_move_distance(3, 0.2f, MOTOR_BWD);
         }
 
-        if(turned) rover_move_distance(14, 0.3f, MOTOR_FWD);
+        if(turned){
+            set_pwm_1_duty_cycle(0);
+            set_pwm_2_duty_cycle(0);
+            WAIT(10000)
+            WAIT(10000)
+            WAIT(10000)
+            set_pwm_1_duty_cycle(0.5f);
+            set_pwm_2_duty_cycle(0.5f);
+
+            // rover_move_distance(14, 0.3f, MOTOR_FWD);
+        }
     } else {
         const float distance_threshold = 5.0f;
         float sensor_difference = absolute_value_float(distance_left - distance_right);
-
-        set_debug_led_state(sensor_difference < distance_threshold);
         
+        set_debug_led_state(sensor_difference < distance_threshold);
         if(sensor_difference > distance_threshold){
             rover_set_constant_speed(pid_canyon_2.base_speed, pid_canyon_2.base_speed);
         } else {
             follow_wall_with_pid(&pid_canyon_2, 15.0f, 8.0f, 3.0f);
-        }
+        }        
+
     }
 
     static float line_value_average = 0;
     const float weight = 0.9f;
     float line_value = sensor_line_left + sensor_line_center + sensor_line_right;
     line_value_average = (1 - weight) * line_value + weight * line_value_average;
-    set_debug_led_state(line_value_average > 1.9f);
     if(line_value_average > 1.9f && is_partially_on_line() && get_wall_distance_center() > 10){
-    // if(is_partially_on_line()){
         exit_canyon_mode();
     }
 }
 
 
 void exit_canyon_mode() {
-    flag_canyon_navigated = TRUE;
     enable_debug_led();
-    float wall_direction = get_wall_distance_right() - get_wall_distance_left();
-    
-    const float min_distance = 1.5f;
+    float distance_left = 0.0f;
+    float distance_right = 0.0f;
+    // const int samples = 16;
+    // for (int i = 0; i < samples; i++) {
+    //     distance_left = get_wall_distance_left();
+    //     distance_right = get_wall_distance_right();
+    // }
 
-    rover_set_constant_speed(29, 29);
+    // distance_left /= samples;
+    // distance_right /= samples;
+    
+    float wall_direction = distance_right - distance_left;
+    const float min_distance = 1.5f;
+    
     
     if(wall_direction > min_distance){
         wall_direction = 1;
     } else if (wall_direction < -min_distance) {
         wall_direction = -1;
-    } else {
-        wall_direction = 0;
     }
     
     // Now start turning in the direction of the line (oposite direction of the canyon wall)
-    if(absolute_value_float(wall_direction) > 0.1){
-        while(is_on_line()){}
-        rover_set_constant_speed(29 * wall_direction, -29 * wall_direction);
-    }
-
+    // if(absolute_value_float(wall_direction) > 0.1){
+    rover_set_constant_speed(29, 29);
+    while(is_on_line()){}
+    rover_set_constant_speed(29 * wall_direction, -29 * wall_direction);
+    // }
+    
     // Once two out of three sensors are on the line, we count it as on the line and start line following
+    flag_canyon_navigated = TRUE;
     unsigned int counter = 0;
     while(!is_partially_on_line()) {
         counter++;
-        if(counter > 4e6){
+        if(counter > 4e5){
             rover_set_constant_speed(0, 0);
             return;
         }
@@ -540,16 +560,17 @@ void state_enter_lander(){
     // static PID line_follower_in_reverse = line_follower_slow_accurate;
     // line_follower_in_reverse.base_speed *= -1; // make sure we're following it in reverse since we're backing in :)
 
-    // rover_move_distance(4.0f, 0.2f, MOTOR_FWD);
+    rover_move_distance(4.0f, 0.2f, MOTOR_FWD);
     rover_turn_degrees(90, 0.2f, 0, CLOCKWISE);
-    rover_move_distance(7.5f, 0.2f, MOTOR_BWD);
-    static PID line_follower_lander_entry = {-30, 20.5f, 35.0f, 0, 1.0f, 1.5f};
+    rover_move_distance(22.0f, 0.6f, MOTOR_BWD);
+    // rover_move_distance(7.5f, 0.2f, MOTOR_BWD);
+    // static PID line_follower_lander_entry = {-30, 20.5f, 35.0f, 0, 1.0f, 1.5f};
 
-    rover_set_constant_speed(line_follower_lander_entry.base_speed, line_follower_lander_entry.base_speed);
-    while(!is_partially_on_line()){}
-    while(is_on_line()){
-        follow_line_with_pid(&line_follower_lander_entry);
-    }
+    // rover_set_constant_speed(line_follower_lander_entry.base_speed, line_follower_lander_entry.base_speed);
+    // while(!is_partially_on_line()){}
+    // while(is_on_line()){
+    //     follow_line_with_pid(&line_follower_lander_entry);
+    // }
 
     // while(get_wall_distance_center() > 5.0f){}
 
@@ -565,7 +586,7 @@ void state_antenna_seek(){
     // can't be that hard right?
 
     float antenna_angle = 0.0f;
-    while(antenna_angle < 5.0f){
+    while(antenna_angle < 10.0f){
         antenna_angle = get_antenna_angle();
     }
 

@@ -49,15 +49,15 @@ const PID line_follower_slow_accurate = {
     30.0f, 22.5f, 35.0f, 0, 1.0f, 1.5f
 };
 
-const PID line_follower_slow_accurate_v1 = {
-    20.0f, 13.0f, 18.0f, 0, 1.0f, 1.0f
-};
+// const PID line_follower_slow_accurate_v1 = {
+//     20.0f, 13.0f, 18.0f, 0, 1.0f, 1.0f
+// };
 
 
-// 
-const PID line_follower_fast_reckless = {
-    40.0f, 25.0f, 10.0f, 0, 2.0, 1.0
-};
+// // 
+// const PID line_follower_fast_reckless = {
+//     40.0f, 25.0f, 10.0f, 0, 2.0, 1.0
+// };
 
 const PID line_follower_fast_start = {
     40.0f, 18.0f, 6.0f, 0, 1.0, 1.0
@@ -158,7 +158,7 @@ float follow_line_with_right_sensor_only(const PID *pid_parameters){
 
 float follow_wall_with_pid(const PID *pid_parameters, float max_range_side, float max_range_center, float min_range_center){
     static float previous_error = 0.0f;
-    const float min_distance = 1.0f;  // minimum distance to a wall (this would evaluate to 0)
+    const float min_distance = 3.5f;  // minimum distance to a wall (this would evaluate to 0)
     // max_range_side/max_range_center would evaluate to 1
 
     // Clamp the ultrasonic sensor readouts wall between 0 (super close to a wall) and 1 (super far from a wall)
