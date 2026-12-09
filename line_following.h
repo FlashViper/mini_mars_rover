@@ -60,7 +60,7 @@ const PID line_follower_slow_accurate = {
 // };
 
 const PID line_follower_fast_start = {
-    40.0f, 18.0f, 6.0f, 0, 1.0, 1.0
+    38.0f, 18.0f, 6.0f, 0, 1.0, 1.0
 };
 
 const PID line_follower_lander_seek = {
