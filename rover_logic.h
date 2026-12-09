@@ -305,14 +305,15 @@ void state_canyon_new_and_refined() {
     float distance_right = get_wall_distance_right();
     float distance_center = get_wall_distance_center();
 
-    if(distance_center < 15.75f){
-
+    if(distance_center < 17.75f && absolute_value_float(distance_left - distance_right) > 12.5f){
         unsigned short turned = TRUE;
+static int last_turn_direction = 0;
+        
         distance_left = 0;
         distance_right = 0;
         distance_center = 0;
         // rover_set_constant_speed(, 0);
-        const int samples = 6;
+        const int samples = 5;
         for(int i = 0; i < samples; i++){
             distance_left += get_wall_distance_left();
             distance_right += get_wall_distance_right();
@@ -323,17 +324,26 @@ void state_canyon_new_and_refined() {
         distance_right /= samples;
         distance_center /= samples;        
 
-        if(distance_center < 9.0f){
+        if(distance_center < 11.0f){
             rover_set_constant_speed(-24, -24);
-            while(get_wall_distance_center() < 9.0f){}
+            while(get_wall_distance_center() < 11.0f){}
             rover_set_constant_speed(0, 0);
         }   
 
-        if(distance_left - distance_right > 2.0f) rover_turn_degrees(110, 0.2f, 0, COUNTERCLOCKWISE);
-        else if(distance_right - distance_left > 2.0f) rover_turn_degrees(110, 0.2f, 0, CLOCKWISE);
-        else {
+        if(distance_left - distance_right > 2.0f) {
+rover_turn_degrees(110, 0.2f, 0, COUNTERCLOCKWISE);
+last_turn_direction = COUNTERCLOCKWISE;
+        }         else if(distance_right - distance_left > 2.0f) {
+rover_turn_degrees(110, 0.2f, 0, CLOCKWISE);
+last_turn_direction = CLOCKWISE;
+        }         else {
             turned = FALSE;
             rover_move_distance(3, 0.2f, MOTOR_BWD);
+
+            // Overshoot protection
+            if(distance_left > 15.75f && distance_right > 15.75f){
+                rover_turn_degrees(110, 0.2f, 0, 1 - last_turn_direction);
+            }
         }
 
         if(turned){
