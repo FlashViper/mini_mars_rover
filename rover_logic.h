@@ -145,10 +145,16 @@ void state_follow_line(){
     // Failsafe for if the robot is about to run into something
     // It will back up and if it thinks it's in the canyon it will switch to canyon navigation
     if(wall_distance_center < 5.0f){
-        rover_move_distance(5.0f, 0.3f, MOTOR_BWD);
+        rover_move_distance(7.5f, 0.3f, MOTOR_BWD);
 
         if(!is_on_line() && (wall_distance_left < wall_detection_distance || wall_distance_right < wall_detection_distance)) {
             enter_canyon();
+        } else {
+            rover_turn_degrees(90, 0.2, 0, CLOCKWISE);
+            rover_set_constant_speed(25, -25);
+            while(!is_partially_on_line()){}
+            rover_set_constant_speed(25, 25);
+            return;
         }
     }
 
