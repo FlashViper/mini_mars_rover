@@ -452,60 +452,16 @@ void state_look_for_lander() {
 
     disable_far_qrd_and_enable_debug();
     state = state_enter_lander;
-
-    // if(sensor_line_left && sensor_line_right) enable_debug_led();
-
-    // follow_line_with_right_sensor_only(&line_follower_lander_seek);
-    // if(sensor_line_left){
-    //     rover_set_constant_speed(line_follower_lander_seek.base_speed, line_follower_lander_seek.base_speed);
-    //     WAIT(15000)
-    //     WAIT(15000)
-    //     WAIT(15000)
-    //     // while(sensor_line_left){
-    //     //     follow_line_with_right_sensor_only(&line_follower_lander_seek);
-    //     // }
-    //     if(!sensor_line_right && !sensor_line_center) {
-    //         float direction = 1;
-    //         if(sensor_line_center) direction *= -1;
-    //         rover_set_constant_speed(direction * line_follower_lander_seek.base_speed, direction * -line_follower_lander_seek.base_speed * 0.75f);
-    //         while(!sensor_line_right || sensor_line_left){}
-    //     } else {
-    //         state = state_enter_lander;
-    //         return;// TRUE;
-    //     }
-    // }
 }
 
 void state_enter_lander(){
     enable_debug_led();
-    // if(sensor_line_left){
-    //     rover_set_constant_speed(25, 25);
-    //     while(sensor_line_left){}
-    // }
-    // rover_move_distance(4.0f, 0.13f, MOTOR_FWD);
-    // rover_set_constant_speed(-25, 25);
-    // while(is_on_line()){}
-    // while(!is_partially_on_line()){}
-    // rover_turn_degrees(90, 0.1f, 0.0f, COUNTERCLOCKWISE);
 
-    // static PID line_follower_in_reverse = line_follower_slow_accurate;
-    // line_follower_in_reverse.base_speed *= -1; // make sure we're following it in reverse since we're backing in :)
-
-    rover_move_distance(4.0f, 0.2f, MOTOR_FWD);
+    rover_move_distance(2.0f, 0.1f, MOTOR_FWD);
     rover_turn_degrees(90, 0.2f, 0, CLOCKWISE);
-    rover_move_distance(22.0f, 0.6f, MOTOR_BWD);
-    // rover_move_distance(7.5f, 0.2f, MOTOR_BWD);
-    // static PID line_follower_lander_entry = {-30, 20.5f, 35.0f, 0, 1.0f, 1.5f};
-
-    // rover_set_constant_speed(line_follower_lander_entry.base_speed, line_follower_lander_entry.base_speed);
-    // while(!is_partially_on_line()){}
-    // while(is_on_line()){
-    //     follow_line_with_pid(&line_follower_lander_entry);
-    // }
-
-    // while(get_wall_distance_center() > 5.0f){}
-
+    rover_move_distance(19.0f, 0.6f, MOTOR_BWD);
     rover_set_constant_speed(0, 0);
+    
     state = state_antenna_seek;
 }
 
@@ -530,23 +486,6 @@ void state_antenna_seek(){
     state = state_final;
 }
 
-void state_find_line(){
-    rover_set_constant_speed(-6, -6);
-    initialize_timer_1(1);
-    while(!flag_timer_1_elapsed){
-        if(is_on_line()){
-            state = last_signifigant_state;
-            return;
-        }
-    }
-    state = state_panic;
-}
-
-void state_panic(){
-    rover_set_constant_speed(0.0f, 0.0f); // hit the breaks!!!
-    wait_for_input(); // wait for us to move it back to the right spot
-    state = last_signifigant_state;
-}
 
 void state_final(){
     // do nothing

@@ -47,12 +47,12 @@ void configure_analog_to_digital(unsigned short number_of_channels){
     LOCK_ANALOG_TO_DIGITAL_CONFIGURATION();    // AD1CON1<15> -- Turn on A/D
 }
 
+#define MAX_VOLTAGE 3300 // in millivolts
+#define A2D_REGISTER_SIZE 1024
+
 // returns pin voltage in millivolts
-float read_pin_voltage(unsigned int pin_output){
-    const float max_voltage = 3300; // millivolts
-    const float register_size = 1024;
-    
-    return max_voltage * ((float)pin_output / register_size);
+float read_pin_voltage(unsigned int pin_output){    
+    return MAX_VOLTAGE * ((float)pin_output / A2D_REGISTER_SIZE);
 }
 
 #endif
