@@ -333,10 +333,10 @@ static int last_turn_direction = 0;
         if(distance_left - distance_right > 2.0f) {
 rover_turn_degrees(110, 0.2f, 0, COUNTERCLOCKWISE);
 last_turn_direction = COUNTERCLOCKWISE;
-        }         else if(distance_right - distance_left > 2.0f) {
+        } else if(distance_right - distance_left > 2.0f) {
 rover_turn_degrees(110, 0.2f, 0, CLOCKWISE);
 last_turn_direction = CLOCKWISE;
-        }         else {
+        } else {
             turned = FALSE;
             rover_move_distance(3, 0.2f, MOTOR_BWD);
 
