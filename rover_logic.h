@@ -192,7 +192,7 @@ void state_sample_collect(){
     enable_debug_led();
     set_servo_angle(SERVO_RESTING_ANGLE);
     WAIT(1000)
-    rover_move_distance(4.25f, 0.22f, MOTOR_FWD);
+    rover_move_distance(2.25f, 0.1f, MOTOR_FWD);
     rover_turn_degrees(90, 0.1, 0, COUNTERCLOCKWISE);
     set_servo_angle(SERVO_RESTING_ANGLE);
     rover_move_distance(10.5f, 0.2f, MOTOR_BWD);
