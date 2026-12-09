@@ -113,7 +113,7 @@ void state_initial(){
     
     disable_debug_led();
     // rover_turn_degrees(100, 0.24f, 0.0f, COUNTERCLOCKWISE);
-    rover_set_constant_speed(-35.0f, 35.0f);
+    rover_set_constant_speed(-30.0f, 30.0f);
     while(!is_partially_on_line()){} // wait until you're on the line
     disable_far_qrd_and_enable_debug();
     state = state_follow_line;
