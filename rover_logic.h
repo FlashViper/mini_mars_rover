@@ -422,7 +422,14 @@ void exit_canyon_mode() {
         }
     }
 
-    if(get_wall_distance_center() < 15){
+    float distance_center = 0.0f;
+    for(int i = 0; i < samples; i++){
+        distance_center += get_wall_distance_center();
+    }
+    distance_center /= samples;
+
+    if(distance_center < 15){
+        rover_move_distance(4, 0.15f, MOTOR_BWD);
         rover_turn_degrees(180, 0.35f, 0, CLOCKWISE);
     }
 
