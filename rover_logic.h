@@ -248,6 +248,8 @@ void state_sample_collect(){
     WAIT(15000)
     WAIT(15000)
     WAIT(15000)
+    WAIT(15000)
+    WAIT(15000)
 
     // Great, now time to find the line again! Instead of scripting this motion,
     // it's more consistent to drive forward until crossing the line, then pivoting
