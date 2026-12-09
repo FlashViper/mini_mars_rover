@@ -162,8 +162,8 @@ float follow_wall_with_pid(const PID *pid_parameters, float max_range_side, floa
     // max_range_side/max_range_center would evaluate to 1
 
     // Clamp the ultrasonic sensor readouts wall between 0 (super close to a wall) and 1 (super far from a wall)
-    float left = get_percent_between_clamped(get_wall_distance_left(), min_distance, max_range_side);
-    float right = get_percent_between_clamped(get_wall_distance_right(), min_distance, max_range_side);
+    float left = 1 - get_percent_between_clamped(get_wall_distance_left(), min_distance, max_range_side);
+    float right = 1 - get_percent_between_clamped(get_wall_distance_right(), min_distance, max_range_side);
     float center = get_percent_between_clamped(get_wall_distance_center(), min_distance, max_range_center);
 
     // if a wall is close on the right but far on the left, steer left (meaning error ~ -1)
@@ -176,8 +176,8 @@ float follow_wall_with_pid(const PID *pid_parameters, float max_range_side, floa
     float adjustment = (pid_parameters->k_p) * error + (error - previous_error) * pid_parameters->k_d;
 
     rover_set_constant_speed(
-        pid_parameters->base_speed + adjustment,
-        pid_parameters->base_speed - adjustment
+        pid_parameters->base_speed - adjustment,
+        pid_parameters->base_speed + adjustment
     );
 
     previous_error = error;
