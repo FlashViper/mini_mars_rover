@@ -147,10 +147,10 @@ void debug_far_qrd(){
 }
 
 void run_system_diagnostics() {
-    // while(DEBUG_BUTTON_PRESSED){}
-    // while(!DEBUG_BUTTON_PRESSED){
-    //     set_debug_led_state(BALL_IS_WHITE);
-    // }
+    while(DEBUG_BUTTON_PRESSED){}
+    while(!DEBUG_BUTTON_PRESSED){
+        set_debug_led_state(BALL_IS_WHITE);
+    }
     // debug_far_qrd();
     // set_servo_angle(25);
     // while(DEBUG_BUTTON_PRESSED){}
