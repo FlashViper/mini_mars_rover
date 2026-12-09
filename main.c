@@ -47,14 +47,6 @@ int main(){
     disable_debug_led();
     while(1){   
         rover_logic_run();
-        // state_canyon_new_and_refined();
-        // state_follow_line();
-        // unsigned int found_place = state_look_for_lander();
-        // if(found_place){
-        //     state_enter_lander();
-        //     state_antenna_seek();
-        //     wait_for_input();
-        // }
     }
     
     return 0;
