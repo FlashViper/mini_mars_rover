@@ -384,7 +384,7 @@ void exit_canyon_mode() {
     enable_debug_led();
     float distance_left = 0.0f;
     float distance_right = 0.0f;
-    const int samples = 16;
+    const int samples = 3;
     for (int i = 0; i < samples; i++) {
         distance_left += get_wall_distance_left();
         distance_right += get_wall_distance_right();
