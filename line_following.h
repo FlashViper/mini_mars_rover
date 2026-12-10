@@ -63,11 +63,6 @@ const PID line_follower_fast_start = {
     38.0f, 18.0f, 6.0f, 0, 1.0, 1.0
 };
 
-const PID line_follower_lander_seek = {
-        25.0f, 19.0f, 40.0f, 0, 1.0f, 1.0f
-};
-
-
 float calculate_line_sensor_error(float center_weight, float side_weight) {
     // we have to convert to floats because if not the robot will turn into a BANSHEE from the hit book series harry potter
     // I think it's because they're unsigned and subtracting them causes an integer overflow
