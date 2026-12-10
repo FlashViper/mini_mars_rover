@@ -350,6 +350,7 @@ void state_sample_deposit(){
 // This is mostly a holdover from back when we were testing out multiple
 // canyon navigation states. It bursts forward quickly and then enters the canyon state
 void enter_canyon(){
+    disable_debug_and_enable_far_qrd();
     rover_move_distance(14.0f, 0.3f, MOTOR_FWD);
     state = state_canyon_new_and_refined;
 }
@@ -395,20 +396,42 @@ void state_canyon_new_and_refined() {
         }
     }
 
-    if(turn_count > 2){
-        // Again, we average out the values of our line sensors to avoid noise
-        // once we're sure we're on the line, we trigger the logic for exiting the canyon
-        const float weight = 0.85f; // the joey constant is 0.94 (for 1.9f line value avg)
-        float line_value = sensor_line_left + sensor_line_center + sensor_line_right;
-        line_value_average = (1 - weight) * line_value + weight * line_value_average;
+    // if(turn_count > 2){
+    if(FAR_LINE_SENSOR_SEEING_WHITE && is_partially_on_line()){
+        float far = 0;
+        float left = 0;
+        float center = 0;
+        float right = 0;
+        const int samples = 6;
+        for (int i = 0; i < samples; i++) {
+            far += FAR_LINE_SENSOR_SEEING_WHITE;
+            left += sensor_line_left;
+            right += sensor_line_right;
+            center += sensor_line_center;
+        }
+        far /= samples;
+        left /= samples;
+        center /= samples;
+        right /= samples;
 
-        if (line_value_average > 1.9f && distance_center > 22 && left_right_difference > 12.5f){
-            enable_debug_led();
+        if(far + left + center + right > 2.9f){
             exit_canyon_mode();
-        } else {
-            disable_debug_led();
+            enable_debug_led();
         }
     }
+        // Again, we average out the values of our line sensors to avoid noise
+        // once we're sure we're on the line, we trigger the logic for exiting the canyon
+        // const float weight = 0.85f; // the joey constant is 0.94 (for 1.9f line value avg)
+        // float line_value = sensor_line_left + sensor_line_center + sensor_line_right;
+        // line_value_average = (1 - weight) * line_value + weight * line_value_average;
+
+        // if (line_value_average > 1.9f && distance_center > 22 && left_right_difference > 12.5f){
+        //     enable_debug_led();
+        //     exit_canyon_mode();
+        // } else {
+        //     disable_debug_led();
+        // }
+    // }
 }
 
 
