@@ -211,7 +211,7 @@ void state_follow_line(){
     
 
     // Condition (3)
-    if(flag_has_sample && (wall_distance_left < 14.5f && wall_distance_right < 14.5f && wall_distance_center > 12) && (is_on_line())){
+    if(flag_has_sample && (wall_distance_left < 14.5f && wall_distance_right < 14.5f) && wall_distance_center > 12 && (is_on_line())){
         state = state_sample_deposit;
         return;
     }
@@ -357,11 +357,12 @@ void state_sample_deposit(){
     return_to_line_following();
 }
 
-
+static int turn_count = 0;
 // Helper function for entering the canyon
 // This is mostly a holdover from back when we were testing out multiple
 // canyon navigation states. It bursts forward quickly and then enters the canyon state
 void enter_canyon(){
+    turn_count = 0;
     rover_move_distance(14.0f, 0.3f, MOTOR_FWD);
     state = state_canyon_new_and_refined;
 }
@@ -420,17 +421,19 @@ void state_canyon_new_and_refined() {
         // }        
     }
 
-    // Again, we average out the values of our line sensors to avoid noise
-    // once we're sure we're on the line, we trigger the logic for exiting the canyon
-    const float weight = 0.94f; // the joey constant is 0.94 (for 1.9f line value avg)
-    float line_value = sensor_line_left + sensor_line_center + sensor_line_right;
-    line_value_average = (1 - weight) * line_value + weight * line_value_average;
+    if(turn_count > 2){
+        // Again, we average out the values of our line sensors to avoid noise
+        // once we're sure we're on the line, we trigger the logic for exiting the canyon
+        const float weight = 0.91f; // the joey constant is 0.94 (for 1.9f line value avg)
+        float line_value = sensor_line_left + sensor_line_center + sensor_line_right;
+        line_value_average = (1 - weight) * line_value + weight * line_value_average;
 
-    if (line_value_average > 1.9f && distance_center > 22 && left_right_difference > 12.5f){
-        enable_debug_led();
-        exit_canyon_mode();
-    } else {
-        disable_debug_led();
+        if (line_value_average > 1.9f && distance_center > 22 && left_right_difference > 12.5f){
+            enable_debug_led();
+            exit_canyon_mode();
+        } else {
+            disable_debug_led();
+        }
     }
 }
 
@@ -494,6 +497,7 @@ void canyon_turn(){
 
     // If we ended up turning pause for a second so we don't slide
     if(turned){
+        turn_count += 1;
         set_pwm_1_duty_cycle(0);
         set_pwm_2_duty_cycle(0);
         WAIT(10000)
