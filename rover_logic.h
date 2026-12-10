@@ -173,8 +173,6 @@ void state_follow_line(){
     const float wall_detection_distance = 12.0f;
 
 
-    follow_line_with_pid(&line_follower_slow_accurate);    
-
     // Failsafe for if the robot is about to run into something. First, it backs up
     // then if it thinks it's in the canyon it will switch to canyon navigation,
     // otherwise it will do a full 180 (because the only other case where this would happen would be
@@ -217,8 +215,6 @@ void state_follow_line(){
         off_line_counter = 0;
     }
         
-    follow_line_with_pid(&line_follower_slow_accurate);    
-
     if(flag_ready_for_lander){
         if(FAR_LINE_SENSOR_SEEING_WHITE){
             if(is_partially_on_line()){
