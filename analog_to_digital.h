@@ -14,7 +14,7 @@ void configure_analog_to_digital(unsigned short number_of_channels){
     
     // AD1CON1 register
     _ADSIDL = 0;  // AD1CON1<13> -- A/D continues in idle mode
-    _MODE12 = 0;  // AD1CON1<10> -- 12-bit A/D operation
+    _MODE12 = 1;  // AD1CON1<10> -- 12-bit A/D operation
     _FORM = 0;    // AD1CON1<9:8> -- Unsigned integer output
     _SSRC = 7;    // AD1CON1<7:4> -- Auto conversion (internal counter)
     _ASAM = 1;    // AD1CON1<2> -- Auto sampling
@@ -48,7 +48,7 @@ void configure_analog_to_digital(unsigned short number_of_channels){
 }
 
 #define MAX_VOLTAGE 3300 // in millivolts
-#define A2D_REGISTER_SIZE 1024
+#define A2D_REGISTER_SIZE 4095
 
 // returns pin voltage in millivolts
 float read_pin_voltage(unsigned int pin_output){    

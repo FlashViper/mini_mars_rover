@@ -23,6 +23,8 @@ unsigned short flag_collected_sample = FALSE;
 unsigned short flag_deposited_sample = FALSE;
 unsigned short flag_canyon_navigated = FALSE;
 
+unsigned short flag_ready_for_lander = FALSE;
+
 // We can declare all of our functions before writing them so that
 // they can all reference each other without having to come before
 // or after any of the others.
@@ -37,6 +39,7 @@ void state_enter_lander();
 void state_antenna_seek();
 
 void switch_to_final_stretch();
+void return_to_line_following();
 void state_find_line();
 void state_panic();
 void state_final();
@@ -154,8 +157,6 @@ void state_initial(){
 // on the readings from our various sensors
 void state_follow_line(){
     // LED on + on line: in line following state
-    enable_debug_led();
-
     follow_line_with_pid(&line_follower_slow_accurate);    
 
     // Grab the values for the wall distance sensors so we don't keep
@@ -172,7 +173,7 @@ void state_follow_line(){
     // then if it thinks it's in the canyon it will switch to canyon navigation,
     // otherwise it will do a full 180 (because the only other case where this would happen would be
     // if we've just left the canyon and turned the wrong direction)
-    if(wall_distance_center < 5.0f){
+    if(wall_distance_center < 8.0f){
         
         rover_move_distance(7.5f, 0.3f, MOTOR_BWD);
 
@@ -338,7 +339,7 @@ void state_sample_deposit(){
     // Finding the line again is a little tricky :|
     // We first retrace our steps but then to be sure we back up until we're solidly on the line
     rover_move_distance(fwd_distance - 1, 0.2f, MOTOR_FWD);
-    rover_turn_degrees(turn_angle, 0.1, 0, 1 - turn_direction);
+    rover_turn_degrees(turn_angle * 0.8f, 0.1, 0, 1 - turn_direction);
     rover_move_distance(8, 0.2f, MOTOR_BWD);
 
     // Back up until we're on the lien
@@ -378,32 +379,37 @@ void state_canyon_new_and_refined() {
     set_active_photodiode(1000);
     
     const PID pid_canyon_2 = {
-        32.0f, 40.0f, 3.0f, 0.0, 1.0, 0
+        32.0f, 320.0f, 3.0f, 0.0, 1.0, 0
     };
     
     // Again, poll the sensors here to avoid extra calculations when we read from them later
-    float distance_left = get_wall_distance_left();
-    float distance_right = get_wall_distance_right();
-    float distance_center = get_wall_distance_center();
+    static float distance_left;
+    static float distance_right;
+    static float distance_center;
+
+    distance_left = distance_left * 0.2f + get_wall_distance_left() * 0.8f;
+    distance_right = distance_right * 0.2f + get_wall_distance_right() * 0.8f;
+    distance_center = distance_center * 0.2f + get_wall_distance_center() * 0.8f;
 
     // If we see a wall ahead and one of the sensors is reading super far out, we assume we've reached
     // a junction, and we call the turn function (see below)
-    if(distance_center < 17.75f && absolute_value_float(distance_left - distance_right) > 12.5f){
+    if(distance_center < 22 && absolute_value_float(distance_left - distance_right) > 12.5f){
         canyon_turn();
     } else {
+        rover_set_constant_speed(pid_canyon_2.base_speed, pid_canyon_2.base_speed);
         // Otherwise, we continue straight as normal. If one of the walls is dramatically further out then
         // we just drive straight, otherwise we try to center ourselves using pid control
-        const float distance_threshold = 5.0f;
-        float sensor_difference = absolute_value_float(distance_left - distance_right);
+        // const float distance_threshold = 5.0f;
+        // float sensor_difference = absolute_value_float(distance_left - distance_right);
         
-        // LED on + canyon mode: useing pid control
-        set_debug_led_state(sensor_difference < distance_threshold);
+        // // LED on + canyon mode: useing pid control
+        // set_debug_led_state(sensor_difference < distance_threshold);
         
-        if(sensor_difference > distance_threshold){
-            rover_set_constant_speed(pid_canyon_2.base_speed, pid_canyon_2.base_speed);
-        } else {
-            follow_wall_with_pid(&pid_canyon_2, 15.0f, 8.0f, 3.0f);
-        }        
+        // if(sensor_difference > distance_threshold){
+        //     rover_set_constant_speed(pid_canyon_2.base_speed, pid_canyon_2.base_speed);
+        // } else {
+        //     follow_wall_with_pid(&pid_canyon_2, 8.0f, 8.0f, 3.0f);
+        // }        
     }
 
     // Again, we average out the values of our line sensors to avoid noise
@@ -426,11 +432,12 @@ void canyon_turn(){
     // Keeps track of our last turn direction in case we get stuck
     static int last_turn_direction = 0;
     
-
     // We want to be sure we're turning in the right direction, so we
     // take a few samples of each of our distance sensors
     // (keep in mind, we're still driving forward!)
-    const int samples = 5;
+    rover_set_constant_speed(-24, -24);
+    
+    const int samples = 4;
     float distance_left = 0;
     float distance_right = 0;
     float distance_center = 0;
@@ -445,11 +452,13 @@ void canyon_turn(){
     distance_right /= samples;
     distance_center /= samples;        
 
-    // If our center distance is low, BACK UP BEFORE TURNING!
-    if(distance_center < 11.0f){
-        rover_set_constant_speed(-24, -24);
-        while(get_wall_distance_center() < 11.0f){}
+    // If our center distance is high, DON'T TURN!
+    if(distance_center > 19) {
+        return;
     }
+    
+    // If our center distance is low, BACK UP BEFORE TURNING!
+    while(get_wall_distance_center() < 14.0f){}
 
     // If the left wall is further out than the right wall by a reasonable margin, turn to the left
     // If the right wall is further our than the left wall by a reasonable margin, turn to the right
@@ -463,11 +472,12 @@ void canyon_turn(){
         rover_turn_degrees(110, 0.2f, 0, CLOCKWISE);
         last_turn_direction = CLOCKWISE;
     } else {
-        turned = FALSE;
         rover_move_distance(3, 0.2f, MOTOR_BWD);
-
+        
         if(distance_left > 15.75f && distance_right > 15.75f){
             rover_turn_degrees(110, 0.2f, 0, 1 - last_turn_direction);
+        } else {
+            turned = FALSE;
         }
     }
 
@@ -482,7 +492,7 @@ void canyon_turn(){
         set_pwm_2_duty_cycle(0.5f);
 
         // Now SPRINT forward so we don't think we're at another junction
-        rover_move_distance(8, 0.3f, MOTOR_FWD);
+        rover_move_distance(12.5f, 0.3f, MOTOR_FWD);
     }
 }
 
@@ -548,7 +558,15 @@ void exit_canyon_mode() {
 // Now we use it to enable the far qrd (which is powered by the debug button pin and sends a signal to the led pin)
 void switch_to_final_stretch() {
     disable_debug_and_enable_far_qrd();
-    state = state_look_for_lander;
+    
+    // WAIT(10000)
+
+    // if(FAR_LINE_SENSOR_SEEING_WHITE){
+    //     if(get_wall_distance_left() < 12 || get_wall_distance_right() < 12){
+    //         exit_canyon_mode();
+    //     }
+    // }
+    // state = state_look_for_lander;
 }
 
 // once all tasks have been completed, the robot knows the lander is coming right up
@@ -560,9 +578,29 @@ void state_look_for_lander() {
     static float far_qrd_average = 0.0f;
 
     // Follow the line until the far qrd sees something
-    while(far_qrd_average < 0.5f){
+    while(1){
         follow_line_with_pid(&line_follower_slow_accurate);
         far_qrd_average = (1 - weight) * FAR_LINE_SENSOR_SEEING_WHITE + weight * far_qrd_average;
+        if(far_qrd_average < 0.5f){
+            if(get_wall_distance_left() > 12 && get_wall_distance_right() > 12){
+                break;
+            } else {
+                float wall_direction = get_wall_distance_right() - get_wall_distance_left();
+                const float min_distance = 1.5f;
+                while(FAR_LINE_SENSOR_SEEING_WHITE){}
+    
+                if(wall_direction > min_distance){
+                    wall_direction = 1;
+                } else if (wall_direction < -min_distance) {
+                    wall_direction = -1;
+                    disable_debug_led();
+                }
+
+                rover_set_constant_speed(29 * wall_direction, -29 * wall_direction);
+                while(!is_partially_on_line()){}
+                rover_set_constant_speed(25, 25);
+            }
+        }
     }
 
     // Now enter the lander
@@ -577,7 +615,7 @@ void state_enter_lander(){
 
     rover_move_distance(2.0f, 0.1f, MOTOR_FWD);
     rover_turn_degrees(90, 0.2f, 0, CLOCKWISE);
-    rover_move_distance(19.0f, 0.6f, MOTOR_BWD);
+    rover_move_distance(19.0f, 0.475f, MOTOR_BWD);
     rover_set_constant_speed(0, 0);
     
     state = state_antenna_seek;
@@ -642,7 +680,8 @@ float get_antenna_angle() {
         current_angle += 1.0f;
     }
 
-    return max_voltage_angle;
+    // Add 5 degrees to account for undershooting
+    return max_voltage_angle + 5;
 }
 
 #endif

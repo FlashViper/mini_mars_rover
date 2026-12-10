@@ -7,7 +7,7 @@
 #include "rover_math.h"
 
 #define CHANGE_NOTIFICATION _CNInterrupt(void)
-#define INCHES_PER_MILLIVOLT 12.0f / 300.0f
+#define INCHES_PER_MILLIVOLT 0.04f // 12 inches per 300 mv
 #define SAMPLE_PHOTODIODE 1
 #define LASER_PHOTODIODE 0
 #define IR_PHOTODIODE_THRESHOLD 1.0f
@@ -28,8 +28,8 @@
 #define GET_ULTRASONIC_VOLTAGE_CENTER() read_pin_voltage(BUFFER_ID_ULTRASONIC_CENTER)
 #define GET_ULTRASONIC_VOLTAGE_RIGHT() read_pin_voltage(BUFFER_ID_ULTRASONIC_RIGHT)
 
-#define SENSOR_IR_SAMPLE_VOLTAGE read_pin_voltage(BUFFER_ID_SAMPLE) / 1000 // convert to V from mV
-#define SENSOR_IR_ANTENNA_VOLTAGE read_pin_voltage(BUFFER_ID_ANTENNA) / 1000 // convert to V from mV
+#define SENSOR_IR_SAMPLE_VOLTAGE read_pin_voltage(BUFFER_ID_SAMPLE) * 0.001 // convert to V from mV
+#define SENSOR_IR_ANTENNA_VOLTAGE read_pin_voltage(BUFFER_ID_ANTENNA) * 0.001 // convert to V from mV
 #define BALL_IS_WHITE (1 - PIN_ID_BALL_SENSOR)
 
 static unsigned short sensor_line_left = 0;
@@ -100,14 +100,7 @@ void initialize_rover_sensors(){
     LOCK_ANALOG_TO_DIGITAL_CONFIGURATION();
 
     set_active_photodiode(SAMPLE_PHOTODIODE);
-    
-    // Initialize IR Sensor (left)
-    // Initialize IR Sensor (right)
-    // etc
-
     update_line_sensors();
-
-    // initialize pin change interrupts
 }
 
 void update_line_sensors(){
@@ -127,20 +120,6 @@ void set_active_photodiode(unsigned short photodiode){
     LOCK_ANALOG_TO_DIGITAL_CONFIGURATION();
 }
 
-
-float sharp_sensor_voltage_to_distance(float voltage){
-    float voltage_clamped = clamp(voltage / 1000, 0, 3.3f);
-    float voltage_squared = voltage_clamped * voltage_clamped;
-    // constants obtained by fitting a cubic polynomial to measured voltage data
-    // https://www.desmos.com/calculator/kthettnjcz
-    return (-2.05556f) * (voltage_squared * voltage_clamped) + (14.84557f) * (voltage_squared) - (37.03919f) * (voltage_clamped) + (36.07323f);
-}
-
-// void update_proximity_sensors(){
-//     sensor_distance_left = WALL_ON_LEFT ? TRUE : FALSE;
-//     sensor_distance_forward = WALL_AHEAD ? TRUE : FALSE;
-//     sensor_distance_right = WALL_ON_RIGHT ? TRUE : FALSE;
-// }
 
 unsigned short is_on_line() {
     return sensor_line_center || sensor_line_left || sensor_line_right;
