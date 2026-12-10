@@ -388,14 +388,20 @@ void state_canyon_new_and_refined() {
 
     distance_left = distance_left * 0.2f + get_wall_distance_left() * 0.8f;
     distance_right = distance_right * 0.2f + get_wall_distance_right() * 0.8f;
-    distance_center = distance_center * 0.2f + get_wall_distance_center() * 0.8f;
+    distance_center = distance_center * 0.4f + get_wall_distance_center() * 0.6f;
 
     // If we see a wall ahead and one of the sensors is reading super far out, we assume we've reached
     // a junction, and we call the turn function (see below)
-    if(distance_center < 22 && absolute_value_float(distance_left - distance_right) > 12.5f){
+    if(distance_center < 14 && absolute_value_float(distance_left - distance_right) > 12.5f){
         canyon_turn();
     } else {
-        rover_set_constant_speed(pid_canyon_2.base_speed, pid_canyon_2.base_speed);
+        if(distance_right < 4.0f){
+            rover_set_constant_speed(pid_canyon_2.base_speed, pid_canyon_2.base_speed + 3.0f);
+        } else if (distance_left < 4.0f){
+            rover_set_constant_speed(pid_canyon_2.base_speed + 3.0f, pid_canyon_2.base_speed);
+        } else {
+            rover_set_constant_speed(pid_canyon_2.base_speed, pid_canyon_2.base_speed);
+        }
         // Otherwise, we continue straight as normal. If one of the walls is dramatically further out then
         // we just drive straight, otherwise we try to center ourselves using pid control
         // const float distance_threshold = 5.0f;
@@ -414,11 +420,11 @@ void state_canyon_new_and_refined() {
     // Again, we average out the values of our line sensors to avoid noise
     // once we're sure we're on the line, we trigger the logic for exiting the canyon
     static float line_value_average = 0;
-    const float weight = 0.94f; // the joey constant
+    const float weight = 0.94f; // the joey constant is 0.94 (for 1.9f line value avg)
     float line_value = sensor_line_left + sensor_line_center + sensor_line_right;
     line_value_average = (1 - weight) * line_value + weight * line_value_average;
 
-    if(line_value_average > 1.9f && is_partially_on_line() && get_wall_distance_center() > 18){
+    if(line_value_average > 2.5f && is_partially_on_line() && get_wall_distance_center() > 22){
         enable_debug_led();
         exit_canyon_mode();
     } else {
@@ -454,13 +460,14 @@ void canyon_turn(){
     distance_right /= samples;
     distance_center /= samples;        
 
+    rover_move_distance(8.0f, 0.25f, MOTOR_BWD);
     // If our center distance is high, DON'T TURN!
-    if(distance_center > 19) {
-        return;
-    }
+    // if(distance_center > 22) {
+    //     return;
+    // }
     
     // If our center distance is low, BACK UP BEFORE TURNING!
-    while(get_wall_distance_center() < 14.0f){}
+    // while(get_wall_distance_center() < 18.0f){}
 
     // If the left wall is further out than the right wall by a reasonable margin, turn to the left
     // If the right wall is further our than the left wall by a reasonable margin, turn to the right

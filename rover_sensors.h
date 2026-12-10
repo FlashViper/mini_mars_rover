@@ -8,6 +8,7 @@
 
 #define CHANGE_NOTIFICATION _CNInterrupt(void)
 #define INCHES_PER_MILLIVOLT 0.04f // 12 inches per 300 mv
+#define INCHES_PER_MILLIVOLT_CENTER 0.0121739f // 14 inches per 1150 mv
 #define SAMPLE_PHOTODIODE 1
 #define LASER_PHOTODIODE 0
 #define IR_PHOTODIODE_THRESHOLD 1.0f
