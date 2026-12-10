@@ -211,7 +211,7 @@ void state_follow_line(){
     
 
     // Condition (3)
-    if(flag_has_sample && (wall_distance_left < 12.5f && wall_distance_right < 12.5f && wall_distance_center > 12) && (is_on_line())){
+    if(flag_has_sample && (wall_distance_left < 14.5f && wall_distance_right < 14.5f && wall_distance_center > 12) && (is_on_line())){
         state = state_sample_deposit;
         return;
     }
@@ -389,15 +389,18 @@ void state_canyon_new_and_refined() {
     distance_left = distance_left * 0.2f + get_wall_distance_left() * 0.8f;
     distance_right = distance_right * 0.2f + get_wall_distance_right() * 0.8f;
     distance_center = distance_center * 0.4f + get_wall_distance_center() * 0.6f;
+    float left_right_difference = absolute_value_float(distance_left - distance_right);
+    static float line_value_average = 0;
 
     // If we see a wall ahead and one of the sensors is reading super far out, we assume we've reached
     // a junction, and we call the turn function (see below)
-    if(distance_center < 14 && absolute_value_float(distance_left - distance_right) > 12.5f){
+    if(distance_center < 14 && left_right_difference > 12.5f){
+        line_value_average = 0;
         canyon_turn();
     } else {
-        if(distance_right < 4.0f){
+        if(distance_right < 6.5f){
             rover_set_constant_speed(pid_canyon_2.base_speed, pid_canyon_2.base_speed + 3.0f);
-        } else if (distance_left < 4.0f){
+        } else if (distance_left < 6.5f){
             rover_set_constant_speed(pid_canyon_2.base_speed + 3.0f, pid_canyon_2.base_speed);
         } else {
             rover_set_constant_speed(pid_canyon_2.base_speed, pid_canyon_2.base_speed);
@@ -419,12 +422,11 @@ void state_canyon_new_and_refined() {
 
     // Again, we average out the values of our line sensors to avoid noise
     // once we're sure we're on the line, we trigger the logic for exiting the canyon
-    static float line_value_average = 0;
     const float weight = 0.94f; // the joey constant is 0.94 (for 1.9f line value avg)
     float line_value = sensor_line_left + sensor_line_center + sensor_line_right;
     line_value_average = (1 - weight) * line_value + weight * line_value_average;
 
-    if(line_value_average > 2.5f && is_partially_on_line() && get_wall_distance_center() > 22){
+    if (line_value_average > 1.9f && distance_center > 22 && left_right_difference > 12.5f){
         enable_debug_led();
         exit_canyon_mode();
     } else {
@@ -501,7 +503,7 @@ void canyon_turn(){
         set_pwm_2_duty_cycle(0.5f);
 
         // Now SPRINT forward so we don't think we're at another junction
-        rover_move_distance(12.5f, 0.3f, MOTOR_FWD);
+        rover_move_distance(18.0f, 0.3f, MOTOR_FWD);
     }
 }
 
@@ -547,7 +549,7 @@ void exit_canyon_mode() {
     unsigned int counter = 0;
     while(!is_partially_on_line()) {
         counter++;
-        if(counter > 4e5){
+        if(counter > 80000){
             rover_set_constant_speed(0, 0);
             return;
         }
@@ -702,7 +704,7 @@ float get_antenna_angle() {
     }
 
     // Add 5 degrees to account for undershooting
-    return max_voltage_angle + 5;
+    return max_voltage_angle;
 }
 
 #endif
