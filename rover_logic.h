@@ -132,7 +132,7 @@ void state_initial(){
     // over multiple cycles and once the average value is high (meaning we've reached the lander junction)
     // then it moves on to the next segment
     float line_average = 0.0f;
-    const float weight = 0.25f;
+    const float weight = 0.175f;
 
     while(line_average < 0.5f){
         follow_line_with_pid(&line_follower_fast_start);
@@ -178,7 +178,7 @@ void state_follow_line(){
     // otherwise it will do a full 180 (because the only other case where this would happen would be
     // if we've just left the canyon and turned the wrong direction)
     if(wall_distance_center < 8.0f){
-        rover_move_distance(7.5f, 0.3f, MOTOR_BWD);
+        rover_move_distance(12.0f, 0.3f, MOTOR_BWD);
 
         // if we're not on the line and either of our distance sensors are seeing a wall, we're probably in the canyon
         if(!is_on_line() && (wall_distance_left < wall_detection_distance || wall_distance_right < wall_detection_distance)) {
@@ -200,11 +200,17 @@ void state_follow_line(){
 
 
     // Condition (2)
+    static int off_line_counter = 0;
     if(!is_on_line()){
-        if((wall_distance_left < wall_detection_distance || wall_distance_right < wall_detection_distance)){        
-            enter_canyon();
-            return;
+        off_line_counter++;
+        if(off_line_counter > 12){
+            if((wall_distance_left < wall_detection_distance || wall_distance_right < wall_detection_distance)){        
+                enter_canyon();
+                return;
+            }
         }
+    } else {
+        off_line_counter = 0;
     }
         
     if(flag_ready_for_lander){
@@ -263,14 +269,14 @@ void state_sample_collect(){
     
     // Wait until we're on the line. Then wait until we're off it
     // Effectively this waits for us to cross the line
-    while(sensor_line_center + sensor_line_right + sensor_line_left < 2){}
-    while(sensor_line_center + sensor_line_right + sensor_line_left > 0.1){}
+    while(!is_partially_on_line()){}
+    while(is_on_line()){}
 
     disable_debug_led();
     
     // Pivot in place until we see the line again
     rover_set_constant_speed(20, -20);
-    while(sensor_line_center + sensor_line_right + sensor_line_left < 2){}
+    while(!is_partially_on_line()){}
 
     // Register that (a) we completed this mission and (b) we are currently holding a sample
     // flag_collected_sample will never be reset, but flag_has_sample is set to false once dropping
@@ -404,6 +410,8 @@ void state_canyon_new_and_refined() {
 
     // if(turn_count > 2){
     static int line_counter = 0;
+    static int main_qrd_counter = 0;
+
     if(FAR_LINE_SENSOR_SEEING_WHITE && sensor_line_center && sensor_line_left && sensor_line_right){
         line_counter++;
         if(line_counter > 2){
@@ -412,6 +420,16 @@ void state_canyon_new_and_refined() {
         }
     } else {
         line_counter = 0;
+    }
+
+    if(is_partially_on_line()){
+        main_qrd_counter ++;
+        if(main_qrd_counter > 300){
+            flag_canyon_navigated = TRUE;
+            return_to_line_following();
+        }
+    } else {
+        main_qrd_counter = 0;
     }
 }
 
@@ -581,11 +599,6 @@ void state_enter_lander(){
     rover_move_distance(19.0f, 0.475f, MOTOR_BWD);
     rover_set_constant_speed(0, 0);
     
-    // if(is_on_line() && (get_wall_distance_left() > 12 && get_wall_distance_right() > 12)){
-    //     return_to_line_following();
-    //     return;
-    // }
-
     state = state_antenna_seek;
 }
 
