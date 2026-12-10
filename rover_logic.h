@@ -420,7 +420,7 @@ void state_canyon_new_and_refined() {
 
     if(FAR_LINE_SENSOR_SEEING_WHITE && sensor_line_center && sensor_line_left && sensor_line_right){
         line_counter++;
-        if(line_counter > 2){
+        if(line_counter > 10){
             enable_debug_led();
             exit_canyon_mode();
         }
