@@ -220,7 +220,7 @@ void state_follow_line(){
 
     // if(out_of_canyon_counter > 0) out_of_canyon_counter --;
 
-    if(flag_ready_for_lander && FAR_LINE_SENSOR_SEEING_WHITE && out_of_canyon_counter <= 0 && is_partially_on_line()){
+    if(flag_ready_for_lander && FAR_LINE_SENSOR_SEEING_WHITE && is_partially_on_line()){
         state = state_enter_lander;
     }
 }
@@ -387,37 +387,47 @@ void state_canyon_new_and_refined() {
         line_value_average = 0;
         canyon_turn();
     } else {
-        if(distance_right < 6.5f){
-            rover_set_constant_speed(pid_canyon_2.base_speed, pid_canyon_2.base_speed + 3.0f);
-        } else if (distance_left < 6.5f){
-            rover_set_constant_speed(pid_canyon_2.base_speed + 3.0f, pid_canyon_2.base_speed);
+        #define SIDE_DISTANCE 10
+        #define SPEED_ADJUSTMENT 4
+        if(distance_right < SIDE_DISTANCE){
+            rover_set_constant_speed(pid_canyon_2.base_speed, pid_canyon_2.base_speed + SPEED_ADJUSTMENT);
+        } else if (distance_left < SIDE_DISTANCE){
+            rover_set_constant_speed(pid_canyon_2.base_speed + SPEED_ADJUSTMENT, pid_canyon_2.base_speed);
         } else {
             rover_set_constant_speed(pid_canyon_2.base_speed, pid_canyon_2.base_speed);
         }
     }
 
     // if(turn_count > 2){
-    if(FAR_LINE_SENSOR_SEEING_WHITE && is_partially_on_line()){
-        float far = 0;
-        float left = 0;
-        float center = 0;
-        float right = 0;
-        const int samples = 6;
-        for (int i = 0; i < samples; i++) {
-            far += FAR_LINE_SENSOR_SEEING_WHITE;
-            left += sensor_line_left;
-            right += sensor_line_right;
-            center += sensor_line_center;
-        }
-        far /= samples;
-        left /= samples;
-        center /= samples;
-        right /= samples;
-
-        if(far + left + center + right > 2.9f){
-            exit_canyon_mode();
+    int line_counter = 0;
+    if(FAR_LINE_SENSOR_SEEING_WHITE && sensor_line_center && sensor_line_left && sensor_line_right){
+        line_counter++;
+        if(line_counter > 1){
             enable_debug_led();
+            exit_canyon_mode();
         }
+        // float far = 0;
+        // float left = 0;
+        // float center = 0;
+        // float right = 0;
+        // const int samples = 6;
+        // for (int i = 0; i < samples; i++) {
+        //     far += FAR_LINE_SENSOR_SEEING_WHITE;
+        //     left += sensor_line_left;
+        //     right += sensor_line_right;
+        //     center += sensor_line_center;
+        // }
+        // far /= samples;
+        // left /= samples;
+        // center /= samples;
+        // right /= samples;
+
+        // if(far + left + center + right > 2.9f){
+        //     exit_canyon_mode();
+        //     enable_debug_led();
+        // }
+    } else {
+        line_counter = 0;
     }
         // Again, we average out the values of our line sensors to avoid noise
         // once we're sure we're on the line, we trigger the logic for exiting the canyon
@@ -509,6 +519,7 @@ void canyon_turn(){
 
 void exit_canyon_mode() {
     // LED super bright + in canyon: thinks it's at the exit
+    disable_far_qrd_and_enable_debug();
     enable_debug_led();
 
     // Sample the left and right distance sensors a few times to get an accurate reading
@@ -587,7 +598,7 @@ void state_enter_lander(){
         return;
     }
 
-    rover_turn_degrees(180, 0.2f, 0, CLOCKWISE);
+    rover_turn_degrees(200, 0.25f, 0, CLOCKWISE);
 
     // rover_turn_degrees(90, 0.2f, 0, CLOCKWISE);
     rover_move_distance(19.0f, 0.475f, MOTOR_BWD);
