@@ -199,29 +199,34 @@ void state_follow_line(){
     // (4) all other missions accomplished --> state_look_for_lander
 
 
-    // Condition (1)
-    if(!flag_has_sample && SENSOR_IR_SAMPLE_VOLTAGE > IR_PHOTODIODE_THRESHOLD){
-        state = state_sample_collect;
-        return;
-    }
-    
     // Condition (2)
-    if(!is_on_line() && (wall_distance_left < wall_detection_distance || wall_distance_right < wall_detection_distance)){        
-        enter_canyon();
-        return;
+    if(!is_on_line()){
+        if((wall_distance_left < wall_detection_distance || wall_distance_right < wall_detection_distance)){        
+            enter_canyon();
+            return;
+        }
     }
-    
-
-    // Condition (3)
-    if(flag_has_sample && (wall_distance_left < 14.5f && wall_distance_right < 14.5f) && wall_distance_center > 12 && (is_on_line())){
-        state = state_sample_deposit;
-        return;
-    }
-
-    // if(out_of_canyon_counter > 0) out_of_canyon_counter --;
-
-    if(flag_ready_for_lander && FAR_LINE_SENSOR_SEEING_WHITE && is_partially_on_line()){
-        state = state_enter_lander;
+        
+    if(flag_ready_for_lander){
+        if(FAR_LINE_SENSOR_SEEING_WHITE){
+            if(is_partially_on_line()){
+                state = state_enter_lander;
+            }
+        }
+    } else {
+        if(!flag_has_sample){
+            // Condition (1)    
+            if(SENSOR_IR_SAMPLE_VOLTAGE > IR_PHOTODIODE_THRESHOLD){
+                state = state_sample_collect;
+                return;
+            }
+        } else {
+            // Condition (3)
+            if((wall_distance_left < 14.5f && wall_distance_right < 14.5f) && wall_distance_center > 12 && (is_on_line())){
+                state = state_sample_deposit;
+                return;
+            }
+        }
     }
 }
 
@@ -323,7 +328,6 @@ void state_sample_deposit(){
     // Wait a bit to allow the ball to fall out
     WAIT(96000)
     WAIT(96000)
-    WAIT(48000)
     // Finding the line again is a little tricky :|
     // We first retrace our steps but then to be sure we back up until we're solidly on the line
     rover_move_distance(fwd_distance - 1, 0.2f, MOTOR_FWD);
@@ -399,49 +403,16 @@ void state_canyon_new_and_refined() {
     }
 
     // if(turn_count > 2){
-    int line_counter = 0;
+    static int line_counter = 0;
     if(FAR_LINE_SENSOR_SEEING_WHITE && sensor_line_center && sensor_line_left && sensor_line_right){
         line_counter++;
-        if(line_counter > 1){
+        if(line_counter > 2){
             enable_debug_led();
             exit_canyon_mode();
         }
-        // float far = 0;
-        // float left = 0;
-        // float center = 0;
-        // float right = 0;
-        // const int samples = 6;
-        // for (int i = 0; i < samples; i++) {
-        //     far += FAR_LINE_SENSOR_SEEING_WHITE;
-        //     left += sensor_line_left;
-        //     right += sensor_line_right;
-        //     center += sensor_line_center;
-        // }
-        // far /= samples;
-        // left /= samples;
-        // center /= samples;
-        // right /= samples;
-
-        // if(far + left + center + right > 2.9f){
-        //     exit_canyon_mode();
-        //     enable_debug_led();
-        // }
     } else {
         line_counter = 0;
     }
-        // Again, we average out the values of our line sensors to avoid noise
-        // once we're sure we're on the line, we trigger the logic for exiting the canyon
-        // const float weight = 0.85f; // the joey constant is 0.94 (for 1.9f line value avg)
-        // float line_value = sensor_line_left + sensor_line_center + sensor_line_right;
-        // line_value_average = (1 - weight) * line_value + weight * line_value_average;
-
-        // if (line_value_average > 1.9f && distance_center > 22 && left_right_difference > 12.5f){
-        //     enable_debug_led();
-        //     exit_canyon_mode();
-        // } else {
-        //     disable_debug_led();
-        // }
-    // }
 }
 
 
@@ -590,6 +561,12 @@ void state_enter_lander(){
     enable_debug_led();
 
     rover_move_distance(2.0f, 0.1f, MOTOR_FWD);
+    if(!is_on_line()){
+        rover_set_constant_speed(-25, -25);
+        while(!is_partially_on_line() || FAR_LINE_SENSOR_SEEING_WHITE){}
+        state = state_follow_line;
+        return;
+    }
     rover_turn_degrees(110, 0.15f, 0, COUNTERCLOCKWISE);
     if(!is_on_line()){
         rover_set_constant_speed(25, -25);
@@ -598,7 +575,7 @@ void state_enter_lander(){
         return;
     }
 
-    rover_turn_degrees(200, 0.25f, 0, CLOCKWISE);
+    rover_turn_degrees(210, 0.25f, 0, CLOCKWISE);
 
     // rover_turn_degrees(90, 0.2f, 0, CLOCKWISE);
     rover_move_distance(19.0f, 0.475f, MOTOR_BWD);
@@ -623,10 +600,6 @@ void state_antenna_seek(){
     float antenna_angle = 0.0f;
     while(antenna_angle < 20 || antenna_angle > 70){
         antenna_angle = get_antenna_angle();
-        if(is_on_line() && (get_wall_distance_left() > 12 && get_wall_distance_right() > 12)){
-            return_to_line_following();
-            return;
-        }
     }
 
     // Move our servo into position and wait a bit to allow it to get there
