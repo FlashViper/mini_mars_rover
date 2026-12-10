@@ -74,6 +74,7 @@ void initialize_rover_logic(){
     flag_has_sample = FALSE;
     flag_deposited_sample = FALSE;
     flag_canyon_navigated = FALSE;
+    flag_ready_for_lander = FALSE;
 
     // Make sure the servo is at a good angle
     set_servo_angle(SERVO_RESTING_ANGLE);
@@ -148,7 +149,7 @@ void state_initial(){
 
     // Re-enable the debug led :)
     disable_far_qrd_and_enable_debug();
-    state = state_follow_line;
+    return_to_line_following();
 }
 
 // this is what's running when none of the other tasks are
@@ -215,10 +216,8 @@ void state_follow_line(){
         return;
     }
 
-    // Condition (4)
-    if(flag_canyon_navigated && flag_collected_sample && flag_deposited_sample){
-        switch_to_final_stretch();
-        return;
+    if(flag_ready_for_lander && FAR_LINE_SENSOR_SEEING_WHITE){
+        state = state_enter_lander;
     }
 }
 
@@ -277,7 +276,7 @@ void state_sample_collect(){
     flag_has_sample = TRUE;
 
     // Return to line-following
-    state = state_follow_line;
+    return_to_line_following();
 }
 
 void state_sample_deposit(){
@@ -355,7 +354,7 @@ void state_sample_deposit(){
     
     // Return to line following state
     rover_set_constant_speed(25, 25);
-    state = state_follow_line;
+    return_to_line_following();
 }
 
 
@@ -372,7 +371,7 @@ void enter_canyon(){
 // We use wall following to keep us centered when driving straight but then manually pivot at junctions
 void state_canyon_new_and_refined() {
     // LED off + in canyon: canyon mode
-    disable_debug_led();
+    // disable_debug_led();
 
     // disable both photodiodes. I think this reduces the time it takes for
     // the multiplexer to update the values for each ultrasonic sensor
@@ -415,12 +414,15 @@ void state_canyon_new_and_refined() {
     // Again, we average out the values of our line sensors to avoid noise
     // once we're sure we're on the line, we trigger the logic for exiting the canyon
     static float line_value_average = 0;
-    const float weight = 0.9f;
+    const float weight = 0.94f; // the joey constant
     float line_value = sensor_line_left + sensor_line_center + sensor_line_right;
     line_value_average = (1 - weight) * line_value + weight * line_value_average;
 
-    if(line_value_average > 1.9f && is_partially_on_line() && get_wall_distance_center() > 10){
+    if(line_value_average > 1.9f && is_partially_on_line() && get_wall_distance_center() > 18){
+        enable_debug_led();
         exit_canyon_mode();
+    } else {
+        disable_debug_led();
     }
 }
 
@@ -521,7 +523,6 @@ void exit_canyon_mode() {
         wall_direction = 1;
     } else if (wall_direction < -min_distance) {
         wall_direction = -1;
-        disable_debug_led();
     }
     
     // Move forward until we just pass the line
@@ -531,7 +532,10 @@ void exit_canyon_mode() {
     
     while(is_on_line()){}
     rover_set_constant_speed(29 * wall_direction, -29 * wall_direction);
-    
+    WAIT(10000)
+    WAIT(10000)
+    WAIT(10000)
+
     // Once two out of three sensors are on the line, we count it as on the line and start line following
     unsigned int counter = 0;
     while(!is_partially_on_line()) {
@@ -548,9 +552,19 @@ void exit_canyon_mode() {
 
     // Re-enable the sample photodiode since we're no longer relying on the ultrasonic sensors as much
     set_active_photodiode(SAMPLE_PHOTODIODE);
-    state = state_follow_line;
+    return_to_line_following();
 }
 
+
+void return_to_line_following(){
+    // Condition (4)
+    if(flag_canyon_navigated && flag_collected_sample && flag_deposited_sample){
+        flag_ready_for_lander = TRUE;
+        disable_debug_and_enable_far_qrd();
+    }
+
+    state = state_follow_line;
+}
 
 // We used to detect the lander by line following with two qrds and using the left one to find the junction
 // But that was too bug-prone so now this function is slightly less relevant

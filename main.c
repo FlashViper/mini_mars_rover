@@ -47,6 +47,7 @@ int main(){
     disable_debug_led();
     while(1){   
         rover_logic_run();
+        // state_canyon_new_and_refined();
     }
     
     return 0;
