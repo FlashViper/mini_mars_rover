@@ -399,7 +399,7 @@ void state_canyon_new_and_refined() {
         line_value_average = 0;
         canyon_turn();
     } else {
-        #define SIDE_DISTANCE 10
+        #define SIDE_DISTANCE 7
         #define SPEED_ADJUSTMENT 4
         if(distance_right < SIDE_DISTANCE){
             rover_set_constant_speed(pid_canyon_2.base_speed, pid_canyon_2.base_speed + SPEED_ADJUSTMENT);
@@ -410,13 +410,12 @@ void state_canyon_new_and_refined() {
         }
     }
 
-    // if(turn_count > 2){
     static int line_counter = 0;
     static int main_qrd_counter = 0;
 
     if(FAR_LINE_SENSOR_SEEING_WHITE && sensor_line_center && sensor_line_left && sensor_line_right){
         line_counter++;
-        if(line_counter > 10){
+        if(line_counter > 5){
             enable_debug_led();
             exit_canyon_mode();
         }
@@ -426,7 +425,7 @@ void state_canyon_new_and_refined() {
 
     if(is_partially_on_line()){
         main_qrd_counter ++;
-        if(main_qrd_counter > 300){
+        if(main_qrd_counter > 100){
             flag_canyon_navigated = TRUE;
             return_to_line_following();
         }
